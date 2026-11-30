@@ -52,8 +52,9 @@
         ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
 
         /* Campo data: su iPhone non deve uscire dal riquadro */
-        input[type="date"] { -webkit-appearance: none; appearance: none; display: block; width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; text-align: left; min-height: 2.5rem; }
-        input[type="date"]::-webkit-date-and-time-value { text-align: left; }
+        input[type="date"] { -webkit-appearance: none; appearance: none; display: block; width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; text-align: left; min-height: 2.5rem; margin: 0; }
+        input[type="date"]::-webkit-date-and-time-value { text-align: left; min-width: 0; }
+        input[type="date"]::-webkit-datetime-edit { padding: 0; max-width: 100%; }
 
         /* Schermata Campo: intestazione ridotta per lasciare spazio ai tasti */
         body[data-tab="court"] header .hdr-actions { display: none; }
@@ -184,7 +185,7 @@
     <div id="archive-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-start justify-center p-3 overflow-y-auto">
         <div class="bg-court-900 border border-slate-700 rounded-2xl max-w-lg w-full p-4 shadow-2xl my-4">
             <div class="flex items-center justify-between gap-2 mb-3">
-                <h3 class="text-lg font-extrabold text-white">Archivio &amp; Backup</h3>
+                <h3 class="text-lg font-extrabold text-white">Archivio &amp; Backup <span class="text-[10px] font-semibold text-slate-500">v2</span></h3>
                 <button onclick="closeArchiveModal()" class="py-1.5 px-3 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-bold">Chiudi</button>
             </div>
             <div id="archive-modal-body" class="space-y-4"></div>
@@ -350,7 +351,7 @@
                         <input type="text" id="opponent-name" placeholder="Avversario" value="Ospiti"
                             class="w-full bg-court-950 border border-slate-700 focus:border-hoop-500 focus:outline-none rounded-xl px-3 py-2 text-sm text-slate-200">
                     </div>
-                    <div class="min-w-0">
+                    <div class="min-w-0 max-w-full overflow-hidden">
                         <label for="match-date" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Data Partita</label>
                         <input type="date" id="match-date"
                             class="w-full bg-court-950 border border-slate-700 focus:border-hoop-500 focus:outline-none rounded-xl px-3 py-2 text-sm text-slate-300">
