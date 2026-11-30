@@ -51,6 +51,10 @@
         ::-webkit-scrollbar-track { background: #0f172a; }
         ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
 
+        /* Campo data: su iPhone non deve uscire dal riquadro */
+        input[type="date"] { -webkit-appearance: none; appearance: none; display: block; width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; text-align: left; min-height: 2.5rem; }
+        input[type="date"]::-webkit-date-and-time-value { text-align: left; }
+
         /* Schermata Campo: intestazione ridotta per lasciare spazio ai tasti */
         body[data-tab="court"] header .hdr-actions { display: none; }
         body[data-tab="court"] header .score-box { flex: 1; }
@@ -346,7 +350,7 @@
                         <input type="text" id="opponent-name" placeholder="Avversario" value="Ospiti"
                             class="w-full bg-court-950 border border-slate-700 focus:border-hoop-500 focus:outline-none rounded-xl px-3 py-2 text-sm text-slate-200">
                     </div>
-                    <div>
+                    <div class="min-w-0">
                         <label for="match-date" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Data Partita</label>
                         <input type="date" id="match-date"
                             class="w-full bg-court-950 border border-slate-700 focus:border-hoop-500 focus:outline-none rounded-xl px-3 py-2 text-sm text-slate-300">
