@@ -1,0 +1,3027 @@
+<!DOCTYPE html>
+<html lang="it" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="BasketStats">
+    <meta name="theme-color" content="#090d16">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="icon-512.png">
+    <title>BasketStats Pro - Pallacanestro Montagnana</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <!-- html2pdf & jsPDF per generazione PDF reale -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <!-- Font Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        court: {
+                            950: '#090d16',
+                            900: '#0f172a',
+                            800: '#1e293b',
+                            700: '#334155',
+                        },
+                        hoop: {
+                            500: '#f97316',
+                            600: '#ea580c',
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        button {
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+
+        /* Schermata Campo: intestazione ridotta per lasciare spazio ai tasti */
+        body[data-tab="court"] header .hdr-actions { display: none; }
+        body[data-tab="court"] header .score-box { flex: 1; }
+        body[data-tab="court"] header > div { padding-top: 4px; padding-bottom: 4px; }
+        body[data-tab="court"] header .hdr-nav { margin-top: 4px; padding-top: 4px; }
+        body[data-tab="court"] main { padding-top: 8px; }
+
+        /* Modalità PDF / Stampa nello stesso stile scuro e colorato della pagina HTML */
+        body.pdf-export-mode,
+        body.pdf-export-mode main {
+            background: #0f172a !important;
+            padding: 0 !important;
+            margin: 0 !important;
+        }
+        body.pdf-export-mode #recap-printable-sheet {
+            width: 720px !important;
+            max-width: 720px !important;
+            margin: 0 auto !important;
+            background: #0f172a !important;
+            color: #f1f5f9 !important;
+            border: none !important;
+            border-radius: 0 !important;
+            padding: 0 !important;
+            box-shadow: none !important;
+            line-height: 1.25 !important;
+        }
+        body.pdf-export-mode #recap-page-one,
+        body.pdf-export-mode #recap-page-two {
+            width: 720px !important;
+            background: #0f172a !important;
+            border: none !important;
+            border-radius: 0 !important;
+            padding: 0 !important;
+            box-sizing: border-box !important;
+        }
+        body.pdf-export-mode #recap-page-one > * + * {
+            margin-top: 10px !important;
+        }
+        body.pdf-export-mode #recap-printable-sheet .pdf-header-box {
+            display: flex !important;
+            flex-direction: row !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            padding: 10px 14px !important;
+            gap: 12px !important;
+        }
+        body.pdf-export-mode #recap-printable-sheet #recap-match-title {
+            font-size: 20px !important;
+            line-height: 1.15 !important;
+        }
+        body.pdf-export-mode #recap-printable-sheet #recap-final-score-box {
+            padding: 8px 14px !important;
+            min-width: 135px !important;
+            text-align: right !important;
+        }
+        body.pdf-export-mode #recap-printable-sheet #recap-final-score-box span {
+            white-space: nowrap !important;
+        }
+        body.pdf-export-mode #recap-printable-sheet #recap-team-kpis {
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+            gap: 8px !important;
+        }
+        body.pdf-export-mode #recap-printable-sheet #recap-mid-stack {
+            display: flex !important;
+            flex-direction: column !important;
+            gap: 8px !important;
+        }
+        body.pdf-export-mode #recap-printable-sheet #recap-highlights-column {
+            display: flex !important;
+            flex-direction: column !important;
+            gap: 8px !important;
+        }
+        body.pdf-export-mode #recap-printable-sheet .print-light-card {
+            padding: 9px 11px !important;
+        }
+        body.pdf-export-mode #recap-printable-sheet .pdf-only-header {
+            display: flex !important;
+        }
+        body.pdf-export-mode #recap-printable-sheet table {
+            width: 100% !important;
+            min-width: 0 !important;
+            font-size: 10.5px !important;
+        }
+        body.pdf-export-mode #recap-printable-sheet th,
+        body.pdf-export-mode #recap-printable-sheet td {
+            padding: 4.5px 5px !important;
+            white-space: nowrap !important;
+        }
+        body.pdf-export-mode #recap-printable-sheet td:nth-child(2),
+        body.pdf-export-mode #recap-printable-sheet th:nth-child(2) {
+            white-space: normal !important;
+        }
+        body.pdf-export-mode .no-print {
+            display: none !important;
+        }
+        @media print {
+            @page { size: A4 portrait; margin: 8mm; }
+            body {
+                background: #0f172a !important;
+                color: #f1f5f9 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            header, footer, nav, #toast-container, #reset-modal, #subs-modal, #view-court, #view-roster, #view-stats, .no-print {
+                display: none !important;
+            }
+            main { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+            #view-recap { display: block !important; }
+            #recap-printable-sheet table, #recap-printable-sheet tr, #recap-printable-sheet .print-light-card,
+            #recap-printable-sheet .pdf-header-box { break-inside: avoid !important; page-break-inside: avoid !important; }
+            #recap-printable-sheet {
+                background: #0f172a !important;
+                color: #f1f5f9 !important;
+                border: 1px solid #334155 !important;
+                box-shadow: none !important;
+                padding: 14px !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-court-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-28 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none"></div>
+
+    <!-- Modale Conferma Reset -->
+    <div id="archive-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-start justify-center p-3 overflow-y-auto">
+        <div class="bg-court-900 border border-slate-700 rounded-2xl max-w-lg w-full p-4 shadow-2xl my-4">
+            <div class="flex items-center justify-between gap-2 mb-3">
+                <h3 class="text-lg font-extrabold text-white">Archivio &amp; Backup</h3>
+                <button onclick="closeArchiveModal()" class="py-1.5 px-3 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-bold">Chiudi</button>
+            </div>
+            <div id="archive-modal-body" class="space-y-4"></div>
+        </div>
+    </div>
+
+    <div id="reset-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-court-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex items-center gap-3 text-rose-500 mb-3">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                <h3 class="text-xl font-bold text-white">Nuova Partita / Reset</h3>
+            </div>
+            <p class="text-slate-300 text-sm mb-6 leading-relaxed">
+                Scegli se azzerare solo i tiri e i punteggi mantenendo la formazione, oppure ripristinare tutto da zero.
+            </p>
+            <div class="flex flex-col gap-2.5">
+                <button onclick="resetMatchStatsOnly()" class="w-full py-3 px-4 bg-hoop-500 hover:bg-hoop-600 text-white font-bold rounded-xl transition">
+                    Azzera solo Tiri e Punteggio (Mantieni Roster)
+                </button>
+                <button onclick="resetEverything()" class="w-full py-3 px-4 bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/50 text-rose-300 font-semibold rounded-xl transition">
+                    Reset Completo (Cancella anche Giocatori)
+                </button>
+                <button onclick="closeResetModal()" class="w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium rounded-xl transition mt-1">
+                    Annulla
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modale Gestione Cambi (Sostituzioni Rapide) -->
+    <div id="subs-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-court-900 border border-slate-700 rounded-2xl max-w-lg w-full p-5 shadow-2xl max-h-[90vh] flex flex-col">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+                <div>
+                    <h3 class="text-lg font-extrabold text-white flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                        <span>Gestione Cambi (<span id="subs-on-court-count" class="text-hoop-500">0</span>/5 in campo)</span>
+                    </h3>
+                    <p class="text-xs text-slate-400 mt-0.5">Tocca un giocatore in campo per mandarlo in panchina, oppure uno in panchina per farlo entrare (max 5).</p>
+                </div>
+                <button onclick="closeSubsModal()" class="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-white rounded-xl bg-court-800 text-lg font-bold">&times;</button>
+            </div>
+
+            <div class="overflow-y-auto py-4 space-y-4 flex-1">
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">In Campo Ora (Tocca per far uscire)</span>
+                        <span id="subs-swap-hint" class="text-[11px] text-amber-300 font-semibold hidden"></span>
+                    </div>
+                    <div id="subs-active-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+                </div>
+
+                <div>
+                    <span class="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-2">In Panchina (Tocca per far entrare)</span>
+                    <div id="subs-bench-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+                </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-800 flex items-center justify-between gap-2">
+                <button onclick="closeSubsModal(); switchTab('roster');" class="py-2 px-3 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold">
+                    Modifica Roster
+                </button>
+                <button onclick="closeSubsModal()" class="py-2.5 px-5 bg-hoop-500 hover:bg-hoop-600 text-white font-extrabold rounded-xl text-xs sm:text-sm transition">
+                    Conferma &amp; Torna al Campo
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header & Scoreboard Ultra-Compatto -->
+    <header class="bg-court-900 border-b border-slate-800 sticky top-0 z-30 shadow-lg">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2">
+            <div class="flex items-center justify-between gap-2">
+                <!-- Punteggio Totale + Info Sintetica Partita -->
+                <div class="score-box flex items-center gap-2.5 bg-court-950 border border-slate-800 px-3 py-1 rounded-xl shadow-inner min-w-0">
+                    <div class="shrink-0">
+                        <span id="header-score-label" class="block text-[9px] uppercase tracking-wider text-slate-400 font-semibold leading-none">Punteggio</span>
+                        <span id="total-points-display" class="text-xl sm:text-2xl font-black text-hoop-500 tracking-tight leading-tight">0</span>
+                    </div>
+                    <div class="h-7 w-px bg-slate-800 shrink-0"></div>
+                    <div class="shrink-0">
+                        <span id="header-secondary-label" class="block text-[9px] uppercase tracking-wider text-slate-400 font-semibold leading-none">Dal Campo</span>
+                        <span id="header-fg-pct" class="text-xs sm:text-sm font-bold text-slate-200 leading-tight">0%</span>
+                    </div>
+                    <div class="hidden sm:block h-7 w-px bg-slate-800 shrink-0"></div>
+                    <div class="hidden sm:block min-w-0">
+                        <span id="header-match-title-compact" class="block text-xs font-extrabold text-white truncate max-w-[220px]">Pallacanestro Montagnana vs Ospiti</span>
+                        <span id="header-compact-summary" class="block text-[10px] text-slate-400 truncate max-w-[220px]">Classico • 1°T</span>
+                    </div>
+                </div>
+
+                <!-- Azioni Rapide Header -->
+                <div class="hdr-actions flex items-center gap-1.5 shrink-0">
+                    <button onclick="openRecapAndPrint()" title="Apri Recap Finale e PDF"
+                        class="py-1.5 px-2.5 bg-hoop-500/20 hover:bg-hoop-500/30 border border-hoop-500/50 text-orange-300 rounded-xl text-xs font-bold transition">
+                        PDF
+                    </button>
+                    <button onclick="exportToCSV()" title="Esporta CSV"
+                        class="py-1.5 px-2.5 bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 rounded-xl text-xs font-bold transition">
+                        CSV
+                    </button>
+                    <button onclick="openResetModal()" title="Reset"
+                        class="py-1.5 px-2.5 bg-slate-800 hover:bg-rose-950/60 border border-slate-700 text-slate-300 hover:text-rose-300 rounded-xl text-xs font-bold transition">
+                        Reset
+                    </button>
+                </div>
+            </div>
+
+            <!-- Barra Navigazione a Schede -->
+            <nav class="hdr-nav mt-2 pt-2 border-t border-slate-800/80 flex items-center gap-1.5 overflow-x-auto">
+                <button id="tab-btn-roster" onclick="switchTab('roster')"
+                    class="flex-1 sm:flex-none py-1.5 px-2 rounded-xl text-xs font-bold whitespace-nowrap flex items-center justify-center gap-1.5 transition bg-court-800 hover:bg-slate-700 text-slate-300 shrink-0">
+                    <span>1. Setup</span>
+                    <span id="roster-count-badge" class="hidden sm:inline px-1.5 rounded-full text-[10px] bg-slate-950/60 text-hoop-500 font-black">5</span>
+                </button>
+                <button id="tab-btn-court" onclick="switchTab('court')"
+                    class="flex-1 sm:flex-none py-1.5 px-2 rounded-xl text-xs font-bold whitespace-nowrap flex items-center justify-center gap-1.5 transition bg-hoop-500 text-white shadow-md shadow-hoop-500/20 shrink-0">
+                    <span>2. Campo</span>
+                </button>
+                <button id="tab-btn-stats" onclick="switchTab('stats')"
+                    class="flex-1 sm:flex-none py-1.5 px-2 rounded-xl text-xs font-bold whitespace-nowrap flex items-center justify-center gap-1.5 transition bg-court-800 hover:bg-slate-700 text-slate-300 shrink-0">
+                    <span>3. Tabellino</span>
+                </button>
+                <button id="tab-btn-recap" onclick="switchTab('recap')"
+                    class="flex-1 sm:flex-none py-1.5 px-2 rounded-xl text-xs font-bold whitespace-nowrap flex items-center justify-center gap-1.5 transition bg-court-800 hover:bg-slate-700 text-slate-300 shrink-0">
+                    <span>4. Recap</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-3 sm:py-5 space-y-5">
+
+        <!-- ========================================================== -->
+        <!-- VISTA 1: SETUP PARTITA, FORMAZIONE & QUINTETTO/QUARTETTO   -->
+        <!-- ========================================================== -->
+        <div id="view-roster" class="space-y-4">
+            <!-- Dettagli Partita (Squadre, Data, Regolamento, Luogo) - compilati solo all'inizio -->
+            <section class="bg-court-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-extrabold text-white">Dettagli Partita &amp; Regolamento</h2>
+                        <p class="text-xs text-slate-400">Imposta qui le squadre, la data, il formato e il campo prima di iniziare.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="openArchiveModal()" class="py-2 px-3 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs sm:text-sm font-bold">Archivio</button>
+                        <button onclick="startMatchWithLineup()" class="py-2 px-4 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs sm:text-sm font-black shadow-lg">
+                            Vai al Campo &rarr;
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Squadre e Data -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div>
+                        <label for="team-name" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">La Mia Squadra</label>
+                        <input type="text" id="team-name" placeholder="La Mia Squadra" value="Pallacanestro Montagnana"
+                            class="w-full bg-court-950 border border-slate-700 focus:border-hoop-500 focus:outline-none rounded-xl px-3 py-2 text-sm font-bold text-white">
+                    </div>
+                    <div>
+                        <label for="opponent-name" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Avversario</label>
+                        <input type="text" id="opponent-name" placeholder="Avversario" value="Ospiti"
+                            class="w-full bg-court-950 border border-slate-700 focus:border-hoop-500 focus:outline-none rounded-xl px-3 py-2 text-sm text-slate-200">
+                    </div>
+                    <div>
+                        <label for="match-date" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Data Partita</label>
+                        <input type="date" id="match-date"
+                            class="w-full bg-court-950 border border-slate-700 focus:border-hoop-500 focus:outline-none rounded-xl px-3 py-2 text-sm text-slate-300">
+                    </div>
+                </div>
+
+                <!-- Regolamento e Luogo -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+                    <div>
+                        <label for="rules-select" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Regolamento</label>
+                        <select id="rules-select" onchange="changeRuleMode(this.value)"
+                            class="w-full bg-court-950 border border-slate-700 focus:border-hoop-500 focus:outline-none rounded-xl px-3 py-2 text-sm font-bold text-white">
+                            <option value="classic">Classico (4 tempi)</option>
+                            <option value="minibasket_a">Mini Basket A (4 tempi • 3/2/1 pt)</option>
+                            <option value="minibasket_b">Mini Basket B (6 tempi • 3/2/1 pt)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Campo di Gioco</span>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <div class="inline-flex rounded-xl bg-court-950 p-1 border border-slate-800 shrink-0">
+                                <button type="button" id="venue-type-home" onclick="setVenueType('home')" class="px-2.5 py-1 rounded-lg text-xs font-bold transition bg-hoop-500 text-white">In Casa</button>
+                                <button type="button" id="venue-type-away" onclick="setVenueType('away')" class="px-2.5 py-1 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white">Trasferta</button>
+                                <button type="button" id="venue-type-neutral" onclick="setVenueType('neutral')" class="px-2.5 py-1 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white">Neutro</button>
+                            </div>
+                            <input type="text" id="venue-gym" placeholder="Palestra"
+                                class="flex-1 min-w-[100px] bg-court-950 border border-slate-700 focus:border-hoop-500 focus:outline-none rounded-xl px-2.5 py-1.5 text-xs text-white placeholder-slate-500">
+                            <input type="text" id="venue-city" placeholder="Città" value="Montagnana"
+                                class="w-28 bg-court-950 border border-slate-700 focus:border-hoop-500 focus:outline-none rounded-xl px-2.5 py-1.5 text-xs text-slate-200 placeholder-slate-500">
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Sezione Formazione & Quintetto -->
+            <section class="bg-court-900 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl">
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-800">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-extrabold text-white">Inserimento Roster &amp; Quintetto Iniziale</h2>
+                        <p class="text-xs text-slate-400 mt-0.5">Inserisci tutti i convocati a inizio partita e seleziona i <strong>4 o 5 giocatori</strong> che partono in campo.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="loadDefaultRoster()" class="py-2 px-3 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-semibold">Roster Esempio</button>
+                        <button onclick="clearRoster()" class="py-2 px-3 bg-rose-950/40 hover:bg-rose-900/50 border border-rose-500/40 text-rose-300 rounded-xl text-xs font-semibold">Svuota</button>
+                        <button onclick="startMatchWithLineup()" class="py-2.5 px-4 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs sm:text-sm font-black shadow-lg">Conferma e Vai al Campo &rarr;</button>
+                    </div>
+                </div>
+
+                <!-- Aggiunta Giocatore -->
+                <form id="add-player-form" class="mt-5 bg-court-950 border border-slate-800 rounded-2xl p-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                        <div class="sm:col-span-3">
+                            <label for="new-player-number" class="block text-xs font-semibold text-slate-300 mb-1">Numero Maglia *</label>
+                            <input type="text" id="new-player-number" placeholder="Es. 7" maxlength="3" required
+                                class="w-full bg-court-900 border border-slate-700 focus:border-hoop-500 focus:outline-none rounded-xl px-3.5 py-2.5 text-base font-black text-white">
+                        </div>
+                        <div class="sm:col-span-6">
+                            <label for="new-player-name" class="block text-xs font-semibold text-slate-300 mb-1">Nome e Cognome *</label>
+                            <input type="text" id="new-player-name" placeholder="Es. Marco Rossi" required
+                                class="w-full bg-court-900 border border-slate-700 focus:border-hoop-500 focus:outline-none rounded-xl px-3.5 py-2.5 text-base text-white">
+                        </div>
+                        <div class="sm:col-span-3">
+                            <button type="submit" class="w-full py-2.5 px-4 bg-hoop-500 hover:bg-hoop-600 text-white font-extrabold rounded-xl text-sm transition">+ Aggiungi Convocato</button>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- Foto Squadra / Partita -->
+                <div class="mt-4 bg-court-950 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-sky-400">Foto Partita (Opzionale per il PDF)</h3>
+                        <p class="text-xs text-slate-400">Scatta una foto alla squadra o al tabellone per includerla nel report finale.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <label class="cursor-pointer py-2 px-3.5 bg-sky-600 hover:bg-sky-500 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="3"/></svg>
+                            <span>Scatta / Scegli Foto</span>
+                            <input type="file" accept="image/*" capture="environment" onchange="handleMatchPhotoUpload(event)" class="hidden">
+                        </label>
+                        <button id="remove-photo-btn" type="button" onclick="removeMatchPhoto()" class="hidden py-2 px-3 bg-rose-950/60 border border-rose-500/40 text-rose-300 rounded-xl text-xs font-semibold">
+                            Rimuovi Foto
+                        </button>
+                    </div>
+                    <div id="roster-photo-preview-box" class="hidden w-full pt-2">
+                        <img id="roster-photo-preview-img" src="" alt="Anteprima foto partita" class="max-h-40 rounded-xl border border-slate-700 object-cover">
+                    </div>
+                </div>
+
+                <!-- Lista Convocati -->
+                <div class="mt-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <h3 class="text-sm font-bold text-slate-300">
+                            Convocati (<span id="roster-total-label" class="text-hoop-500">0</span>) &bull;
+                            In Campo: <span id="roster-active-lineup-label" class="text-emerald-400 font-black">0/5</span>
+                        </h3>
+                        <span class="text-xs text-slate-400">Tocca <strong class="text-emerald-400">IN CAMPO / PANCHINA</strong> per scegliere i 4 o 5 titolari</span>
+                    </div>
+                    <div id="roster-management-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- VISTA 2: CAMPO / RILEVAMENTO TIRI                          -->
+        <!-- ========================================================== -->
+        <div id="view-court" class="hidden space-y-2 pb-16">
+            <!-- Tempo: pallini + punteggio live + pannello punti per tempo (chiuso di default) -->
+            <section class="bg-court-900 border border-slate-800 rounded-2xl p-2 shadow-xl">
+                <div class="flex items-center gap-1.5">
+                    <div id="period-selector-pills" class="flex items-center gap-1 shrink-0"></div>
+                    <div id="current-period-live-badge" class="px-2 py-1 rounded-lg bg-court-950 border border-slate-800 text-xs font-bold text-slate-200 flex items-center gap-1 whitespace-nowrap"></div>
+                    <button id="scoreboard-toggle" onclick="toggleScoreboardPanel()"
+                        class="ml-auto shrink-0 py-1.5 px-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-[11px] font-bold">
+                        Punti tempi &#9662;
+                    </button>
+                </div>
+                <div id="scoreboard-panel" class="hidden mt-2">
+                    <span id="rules-explanation-hint" class="block text-[11px] text-slate-400 mb-2"></span>
+                    <div id="periods-scoreboard-grid" class="grid grid-cols-2 gap-2"></div>
+                </div>
+            </section>
+
+            <!-- Chi tira: giocatori in campo su una riga -->
+            <section class="bg-court-900 border border-slate-800 rounded-2xl p-2 shadow-xl">
+                <span id="on-court-badge-count" class="hidden">0</span>
+                <span id="active-player-badge" class="hidden">Squadra</span>
+                <div id="player-selector-grid" class="grid gap-1.5"></div>
+                <div class="mt-1.5 flex items-center gap-1.5">
+                    <div id="team-selector-slot" class="flex-1 min-w-0"></div>
+                    <button onclick="openSubsModal()"
+                        class="shrink-0 py-2 px-3 bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-300 rounded-xl text-xs font-extrabold transition">
+                        &#8646; Cambi &middot; Panchina (<span id="bench-count-label">0</span>)
+                    </button>
+                </div>
+            </section>
+
+            <!-- Cosa fa: 5 righe, ognuna con FATTO / NO -->
+            <section class="bg-court-900 border border-slate-800 rounded-2xl p-2 shadow-xl">
+                <div class="flex items-center justify-between gap-2 mb-1.5 px-0.5">
+                    <div class="text-xs font-bold uppercase tracking-wide text-slate-400 min-w-0 truncate">
+                        Tiro di <span id="target-player-label" class="text-white underline decoration-hoop-500 decoration-2 underline-offset-4">Squadra</span>
+                    </div>
+                    <button id="undo-btn" onclick="undoLastAction()" disabled
+                        class="shrink-0 py-1.5 px-2.5 bg-amber-500/15 hover:bg-amber-500/25 disabled:opacity-40 disabled:pointer-events-none border border-amber-500/40 text-amber-300 rounded-lg text-xs font-bold">
+                        &#8630; Annulla
+                    </button>
+                </div>
+                <div class="space-y-1.5">
+                    <div class="flex items-center gap-1.5 bg-court-950/80 border border-slate-800 rounded-xl p-1.5">
+                        <div class="flex-1 min-w-0 pl-1.5">
+                            <div class="font-extrabold text-white text-sm leading-tight truncate">Entrata DX</div>
+                            <span id="quick-stat-layup_dx" class="text-[10px] font-mono font-bold text-slate-400">0/0 (0%)</span>
+                        </div>
+                        <button onclick="recordShot('layup_dx', true)" class="w-[108px] h-11 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.96] text-white font-black rounded-lg text-sm transition">FATTO +2</button>
+                        <button onclick="recordShot('layup_dx', false)" class="w-[64px] h-11 bg-rose-600/90 hover:bg-rose-500 active:scale-[0.96] text-white font-black rounded-lg text-sm transition">NO</button>
+                    </div>
+                    <div class="flex items-center gap-1.5 bg-court-950/80 border border-slate-800 rounded-xl p-1.5">
+                        <div class="flex-1 min-w-0 pl-1.5">
+                            <div class="font-extrabold text-white text-sm leading-tight truncate">Entrata SX</div>
+                            <span id="quick-stat-layup_sx" class="text-[10px] font-mono font-bold text-slate-400">0/0 (0%)</span>
+                        </div>
+                        <button onclick="recordShot('layup_sx', true)" class="w-[108px] h-11 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.96] text-white font-black rounded-lg text-sm transition">FATTO +2</button>
+                        <button onclick="recordShot('layup_sx', false)" class="w-[64px] h-11 bg-rose-600/90 hover:bg-rose-500 active:scale-[0.96] text-white font-black rounded-lg text-sm transition">NO</button>
+                    </div>
+                    <div class="flex items-center gap-1.5 bg-court-950/80 border border-slate-800 rounded-xl p-1.5">
+                        <div class="flex-1 min-w-0 pl-1.5">
+                            <div class="font-extrabold text-white text-sm leading-tight truncate">Tiro da 2</div>
+                            <span id="quick-stat-two_pt" class="text-[10px] font-mono font-bold text-slate-400">0/0 (0%)</span>
+                        </div>
+                        <button onclick="recordShot('two_pt', true)" class="w-[108px] h-11 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.96] text-white font-black rounded-lg text-sm transition">FATTO +2</button>
+                        <button onclick="recordShot('two_pt', false)" class="w-[64px] h-11 bg-rose-600/90 hover:bg-rose-500 active:scale-[0.96] text-white font-black rounded-lg text-sm transition">NO</button>
+                    </div>
+                    <div class="flex items-center gap-1.5 bg-court-950/80 border border-slate-800 rounded-xl p-1.5">
+                        <div class="flex-1 min-w-0 pl-1.5">
+                            <div class="font-extrabold text-white text-sm leading-tight truncate">Tiro da 3</div>
+                            <span id="quick-stat-three_pt" class="text-[10px] font-mono font-bold text-slate-400">0/0 (0%)</span>
+                        </div>
+                        <button onclick="recordShot('three_pt', true)" class="w-[108px] h-11 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.96] text-white font-black rounded-lg text-sm transition">FATTO +3</button>
+                        <button onclick="recordShot('three_pt', false)" class="w-[64px] h-11 bg-rose-600/90 hover:bg-rose-500 active:scale-[0.96] text-white font-black rounded-lg text-sm transition">NO</button>
+                    </div>
+                    <div class="flex items-center gap-1.5 bg-court-950/80 border border-slate-800 rounded-xl p-1.5">
+                        <div class="flex-1 min-w-0 pl-1.5">
+                            <div class="font-extrabold text-white text-sm leading-tight truncate">Tiro libero</div>
+                            <span id="quick-stat-free_throw" class="text-[10px] font-mono font-bold text-slate-400">0/0 (0%)</span>
+                        </div>
+                        <button onclick="recordShot('free_throw', true)" class="w-[108px] h-11 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.96] text-white font-black rounded-lg text-sm transition">FATTO +1</button>
+                        <button onclick="recordShot('free_throw', false)" class="w-[64px] h-11 bg-rose-600/90 hover:bg-rose-500 active:scale-[0.96] text-white font-black rounded-lg text-sm transition">NO</button>
+                    </div>
+                    <div class="flex items-center gap-1.5 bg-amber-500/5 border border-amber-500/30 rounded-xl p-1.5">
+                        <div class="flex-1 min-w-0 pl-1.5">
+                            <div class="font-extrabold text-white text-sm leading-tight">Falli</div>
+                            <span id="quick-stat-fouls" class="text-[10px] font-mono font-bold text-slate-400">Comm. 0 &middot; Sub. 0</span>
+                        </div>
+                        <button onclick="recordFoul('committed')" class="w-[88px] h-11 bg-amber-600 hover:bg-amber-500 active:scale-[0.96] text-white font-black rounded-lg text-xs transition">COMMESSO</button>
+                        <button onclick="recordFoul('drawn')" class="w-[88px] h-11 bg-sky-600 hover:bg-sky-500 active:scale-[0.96] text-white font-black rounded-lg text-xs transition">SUBITO</button>
+                    </div>
+                </div>
+                <div class="mt-2 flex items-center gap-2 overflow-hidden">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 shrink-0">Ultime:</span>
+                    <div id="action-log-bar" class="flex items-center gap-1.5 overflow-x-auto text-[11px]">
+                        <span class="text-slate-500 italic">Nessun tiro registrato...</span>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- VISTA 3: TABELLINO & ANALISI (ORDINATO PER PUNTI FATTI)    -->
+        <!-- ========================================================== -->
+        <div id="view-stats" class="hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <section class="lg:col-span-7 bg-court-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl">
+                    <h2 class="text-base font-bold text-white mb-4">Riepilogo Tiri di Squadra</h2>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-slate-800 text-xs uppercase tracking-wider text-slate-400">
+                                    <th class="py-2.5 px-3">Tipologia Conclusione</th>
+                                    <th class="py-2.5 px-3 text-center">Fatti / Tentati</th>
+                                    <th class="py-2.5 px-3 text-center">Punti</th>
+                                    <th class="py-2.5 px-3 text-right">Percentuale</th>
+                                </tr>
+                            </thead>
+                            <tbody id="team-summary-tbody" class="divide-y divide-slate-800/70 text-sm"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="lg:col-span-5 bg-court-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col justify-between space-y-4">
+                    <div>
+                        <h2 class="text-base font-bold text-white mb-1">Focus Penetrazioni: Destra vs Sinistra</h2>
+                        <p class="text-xs text-slate-400 mb-3">Volume ed efficacia sui due lati</p>
+                        <div class="bg-court-950 border border-slate-800 rounded-xl p-3.5 mb-3">
+                            <div class="flex justify-between text-xs font-bold mb-1.5">
+                                <span class="text-sky-400">DX (<span id="dx-attempts-count">0</span>)</span>
+                                <span class="text-slate-400">Totale: <span id="total-layups-count" class="text-white">0</span></span>
+                                <span class="text-amber-400">SX (<span id="sx-attempts-count">0</span>)</span>
+                            </div>
+                            <div class="w-full h-3.5 bg-slate-800 rounded-full overflow-hidden flex">
+                                <div id="bar-volume-dx" class="bg-sky-500 h-full transition-all" style="width: 50%"></div>
+                                <div id="bar-volume-sx" class="bg-amber-500 h-full transition-all" style="width: 50%"></div>
+                            </div>
+                        </div>
+                        <div class="space-y-2.5">
+                            <div>
+                                <div class="flex justify-between text-xs font-semibold mb-1">
+                                    <span class="text-slate-300">Precisione Entrata DX</span>
+                                    <span id="dx-efficiency-label" class="font-mono text-sky-400 font-bold">0/0 (0%)</span>
+                                </div>
+                                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                                    <div id="bar-pct-dx" class="bg-emerald-500 h-full" style="width: 0%"></div>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-xs font-semibold mb-1">
+                                    <span class="text-slate-300">Precisione Entrata SX</span>
+                                    <span id="sx-efficiency-label" class="font-mono text-amber-400 font-bold">0/0 (0%)</span>
+                                </div>
+                                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                                    <div id="bar-pct-sx" class="bg-emerald-500 h-full" style="width: 0%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="pt-3 border-t border-slate-800 grid grid-cols-3 gap-2 text-center">
+                        <div class="bg-court-950 rounded-xl p-2 border border-slate-800">
+                            <span class="block text-[11px] text-slate-400">Da Entrate</span>
+                            <span id="pts-from-layups" class="text-base font-black text-white">0 pt</span>
+                        </div>
+                        <div class="bg-court-950 rounded-xl p-2 border border-slate-800">
+                            <span class="block text-[11px] text-slate-400">Da Tiri 2/3</span>
+                            <span id="pts-from-jumpers" class="text-base font-black text-white">0 pt</span>
+                        </div>
+                        <div class="bg-court-950 rounded-xl p-2 border border-slate-800">
+                            <span class="block text-[11px] text-slate-400">Da Liberi</span>
+                            <span id="pts-from-ft" class="text-base font-black text-white">0 pt</span>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <section class="bg-court-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl">
+                <h2 class="text-base font-bold text-white mb-1">Tabellino Individuale (Ordinato per Punti Fatti)</h2>
+                <p class="text-xs text-slate-400 mb-4">I giocatori sono ordinati dal miglior realizzatore al meno prolifico.</p>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[860px]">
+                        <thead>
+                            <tr class="border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400 bg-court-950/50">
+                                <th class="py-3 px-3">#</th>
+                                <th class="py-3 px-3">Giocatore</th>
+                                <th class="py-3 px-2 text-center text-hoop-500 font-bold">PTS</th>
+                                <th class="py-3 px-2 text-center">Entr. DX</th>
+                                <th class="py-3 px-2 text-center">Entr. SX</th>
+                                <th class="py-3 px-2 text-center">Tiro 2PT</th>
+                                <th class="py-3 px-2 text-center">Tiro 3PT</th>
+                                <th class="py-3 px-2 text-center">Tiri Liberi</th>
+                                <th class="py-3 px-2 text-center">Tot. Campo</th>
+                                <th class="py-3 px-2 text-center">Falli fatti</th>
+                                <th class="py-3 px-2 text-center">Falli subiti</th>
+                            </tr>
+                        </thead>
+                        <tbody id="players-boxscore-tbody" class="divide-y divide-slate-800/70 text-sm"></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- VISTA 4: RECAP FINE PARTITA & PDF                          -->
+        <!-- ========================================================== -->
+        <div id="view-recap" class="hidden space-y-5">
+            <!-- Barra Azioni PDF -->
+            <div class="no-print bg-court-900 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-xl">
+                <div>
+                    <h2 class="text-base sm:text-lg font-extrabold text-white">Referto Finale &amp; Esportazione PDF</h2>
+                    <p class="text-xs text-slate-400">Esportato nello stesso stile grafico scuro dell'app con tutte le statistiche, barre penetrazioni e foto.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="switchTab('court')" class="py-2 px-3.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold">
+                        &larr; Campo
+                    </button>
+                    <button onclick="openArchiveModal()" class="py-2 px-3.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold">
+                        Archivio
+                    </button>
+                    <button onclick="copyRecapText()" class="py-2 px-3.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold">
+                        Copia Testo
+                    </button>
+                    <button id="btn-download-pdf" onclick="downloadRecapPDF()"
+                        class="py-2.5 px-5 bg-gradient-to-r from-hoop-500 to-amber-600 hover:from-hoop-600 hover:to-amber-700 text-white rounded-xl text-xs sm:text-sm font-black shadow-lg">
+                        Scarica / Stampa PDF
+                    </button>
+                </div>
+            </div>
+
+            <!-- Barra Risultato Generazione PDF (per iPhone / Safari) -->
+            <div id="pdf-ready-banner" class="no-print hidden bg-emerald-950/80 border border-emerald-500/50 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                <div class="text-xs sm:text-sm text-emerald-200 font-semibold">
+                    PDF pronto! Su iPhone tocca <strong>Apri / Salva PDF</strong> per salvarlo in File o condividerlo.
+                </div>
+                <div class="flex items-center gap-2">
+                    <a id="pdf-direct-link" href="#" target="_blank" rel="noopener"
+                        class="py-2 px-4 bg-emerald-500 text-slate-950 font-black rounded-xl text-xs">
+                        Apri / Salva PDF
+                    </a>
+                    <button id="pdf-share-btn" onclick="shareGeneratedPDF()" class="hidden py-2 px-4 bg-sky-500 text-slate-950 font-black rounded-xl text-xs">
+                        Condividi
+                    </button>
+                </div>
+            </div>
+
+            <!-- Foglio Referto Stampabile -->
+            <section id="recap-printable-sheet" class="bg-court-900 border border-slate-800 rounded-2xl p-5 sm:p-7 shadow-2xl space-y-5">
+                <!-- PAGINA 1 DEL PDF: Riepilogo Squadra & Statistiche -->
+                <div id="recap-page-one" class="space-y-4">
+                    <!-- Intestazione -->
+                    <div class="pdf-header-box border border-hoop-500/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-court-950/60 rounded-2xl p-4">
+                        <div>
+                            <span class="block text-[11px] font-extrabold uppercase tracking-widest text-hoop-500 mb-1">
+                                Pallacanestro Montagnana &bull; Recap Partita
+                            </span>
+                            <h1 id="recap-match-title" class="text-2xl sm:text-3xl font-black text-white print-dark-text tracking-tight">
+                                Pallacanestro Montagnana vs Ospiti
+                            </h1>
+                            <p id="recap-match-meta" class="text-xs sm:text-sm text-slate-400 print-muted-text mt-1"></p>
+                        </div>
+                        <div id="recap-final-score-box" class="print-light-card bg-court-950 border border-slate-800 rounded-2xl px-5 py-3 text-center sm:text-right shrink-0"></div>
+                    </div>
+
+                    <!-- Parziali per Tempo -->
+                    <div>
+                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400 print-muted-text mb-2">
+                            Parziali per Tempo
+                        </h3>
+                        <div id="recap-periods-table-container" class="overflow-x-auto"></div>
+                    </div>
+
+                    <!-- Indicatori Classici di Squadra -->
+                    <div>
+                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400 print-muted-text mb-2">
+                            Statistiche Classiche di Squadra
+                        </h3>
+                        <div id="recap-team-kpis" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+                    </div>
+
+                    <!-- Dettaglio Tipologie di Tiro, Top Scorer & Distribuzione Punti impilati a tutta larghezza -->
+                    <div id="recap-mid-stack" class="space-y-3">
+                        <div class="print-light-card bg-court-950 border border-slate-800 rounded-xl p-3.5">
+                            <h3 class="text-xs font-extrabold uppercase tracking-wider text-hoop-500 mb-2">
+                                Dettaglio per Tipologia di Conclusione
+                            </h3>
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr class="border-b border-slate-800 text-[10px] uppercase text-slate-400">
+                                        <th class="py-1.5 px-2">Tipo</th>
+                                        <th class="py-1.5 px-2 text-center">F/T</th>
+                                        <th class="py-1.5 px-2 text-center">PT</th>
+                                        <th class="py-1.5 px-2 text-right">%</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="recap-shot-types-tbody" class="divide-y divide-slate-800/60"></tbody>
+                            </table>
+                        </div>
+
+                        <div id="recap-highlights-column" class="space-y-3"></div>
+                    </div>
+
+                    <!-- Focus Penetrazioni DX vs SX completo -->
+                    <div id="recap-layup-analysis-box" class="print-light-card bg-court-950 border border-slate-800 rounded-xl p-4"></div>
+                </div>
+
+                <!-- PAGINA 2 DEL PDF: Tabellino Individuale Completo (+ Foto se presente) -->
+                <div id="recap-page-two" class="pdf-page-two space-y-4">
+                    <div class="pdf-only-header hidden items-center justify-between border-b border-slate-700 pb-2 mb-3">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-hoop-500">Pallacanestro Montagnana &bull; Tabellino Individuale</span>
+                        <span id="recap-page2-subtitle" class="text-[11px] text-slate-400 font-semibold"></span>
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400 print-muted-text">
+                                Tabellino Individuale Completo (Ordinato per Punti)
+                            </h3>
+                            <span class="text-[10px] text-slate-500 print-muted-text">
+                                2PT = Entrate + Tiri 2 &bull; FG = Dal Campo &bull; eFG% = Eff. Campo &bull; FF/FS = Falli fatti/subiti
+                            </span>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse min-w-[760px]">
+                                <thead>
+                                    <tr class="border-b-2 border-slate-700 text-[10px] uppercase tracking-wider text-slate-400 bg-court-950/60">
+                                        <th class="py-2 px-2">#</th>
+                                        <th class="py-2 px-2">Giocatore</th>
+                                        <th class="py-2 px-1.5 text-center font-black text-hoop-500">PTS</th>
+                                        <th class="py-2 px-1.5 text-center">2PT</th>
+                                        <th class="py-2 px-1.5 text-center">3PT</th>
+                                        <th class="py-2 px-1.5 text-center">FG</th>
+                                        <th class="py-2 px-1.5 text-center">FG%</th>
+                                        <th class="py-2 px-1.5 text-center">TL</th>
+                                        <th class="py-2 px-1.5 text-center">TL%</th>
+                                        <th class="py-2 px-1.5 text-center">DX</th>
+                                        <th class="py-2 px-1.5 text-center">SX</th>
+                                        <th class="py-2 px-1.5 text-center">eFG%</th>
+                                        <th class="py-2 px-1.5 text-center text-amber-300">FF</th>
+                                        <th class="py-2 px-1.5 text-center text-sky-300">FS</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="recap-boxscore-tbody" class="divide-y divide-slate-800/80 text-xs"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Foto della Partita (se caricata) -->
+                    <div id="recap-photo-container" class="hidden print-light-card bg-court-950 border border-slate-800 rounded-xl p-3.5 text-center">
+                        <span class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 print-muted-text mb-2">Foto Partita</span>
+                        <img id="recap-match-photo-img" src="" alt="Foto della partita" class="max-h-56 mx-auto rounded-lg object-contain">
+                    </div>
+                </div>
+            </section>
+        </div>
+
+    </main>
+
+    <footer class="border-t border-slate-900 py-4 text-center text-xs text-slate-500">
+        BasketStats Pro &bull; Pallacanestro Montagnana
+    </footer>
+
+    <script>
+        const STORAGE_KEY = 'basketstats_montagnana_v3';
+
+        const SHOT_TYPES = {
+            layup_dx:   { label: 'Entrata a Destra', short: 'Entrata DX', points: 2, isFieldGoal: true },
+            layup_sx:   { label: 'Entrata a Sinistra', short: 'Entrata SX', points: 2, isFieldGoal: true },
+            two_pt:     { label: 'Tiro da 2 Punti', short: 'Tiro 2PT', points: 2, isFieldGoal: true },
+            three_pt:   { label: 'Tiro da 3 Punti', short: 'Tiro 3PT', points: 3, isFieldGoal: true },
+            free_throw: { label: 'Tiro Libero', short: 'Tiro Libero', points: 1, isFieldGoal: false }
+        };
+
+        const RULE_MODES = {
+            classic: {
+                label: 'Classico',
+                periods: 4,
+                resetEachPeriod: false,
+                hint: 'Punteggio cumulativo sui 4 tempi. Per gli avversari scrivi il totale che vedi sul tabellone: i punti di ogni tempo li calcola da solo.'
+            },
+            minibasket_a: {
+                label: 'Mini Basket A',
+                periods: 4,
+                resetEachPeriod: true,
+                hint: '4 tempi: 3 pt vinto, 2 pt pari, 1 pt perso. In parità vale il punteggio cumulato.'
+            },
+            minibasket_b: {
+                label: 'Mini Basket B',
+                periods: 6,
+                resetEachPeriod: true,
+                hint: '6 tempi: 3 pt vinto, 2 pt pari, 1 pt perso. In parità vale il punteggio cumulato.'
+            }
+        };
+
+        const DEFAULT_PLAYERS = [
+            { id: 'p1', number: '4', name: 'Marco Rossi' },
+            { id: 'p2', number: '7', name: 'Luca Bianchi' },
+            { id: 'p3', number: '10', name: 'Matteo Verdi' },
+            { id: 'p4', number: '15', name: 'Andrea Neri' },
+            { id: 'p5', number: '23', name: 'Davide Gialli' }
+        ];
+
+        let state = {
+            teamName: 'Pallacanestro Montagnana',
+            opponentName: 'Ospiti',
+            matchDate: new Date().toISOString().split('T')[0],
+            headerDetailsExpanded: false,
+            venueType: 'home',
+            venueGym: '',
+            venueCity: 'Montagnana',
+            matchPhotoDataUrl: null,
+            players: DEFAULT_PLAYERS.map(p => ({ ...p })),
+            onCourtPlayerIds: ['p1', 'p2', 'p3', 'p4', 'p5'],
+            selectedPlayerId: 'p1',
+            activeTab: 'roster',
+            ruleMode: 'classic',
+            currentPeriod: 1,
+            opponentScores: {},
+            shots: [],
+            fouls: [],
+            archiveId: null
+        };
+
+        let lastGeneratedPdfBlob = null;
+        let lastGeneratedPdfFile = null;
+        let lastGeneratedPdfUrl = null;
+        let lastGeneratedPdfFilename = 'Recap_Partita.pdf';
+
+        function init() {
+            loadState();
+            sortPlayersByNumber();
+
+            const teamInput = document.getElementById('team-name');
+            const oppInput = document.getElementById('opponent-name');
+            const dateInput = document.getElementById('match-date');
+            const rulesSelect = document.getElementById('rules-select');
+            const venueGymInput = document.getElementById('venue-gym');
+            const venueCityInput = document.getElementById('venue-city');
+
+            teamInput.value = state.teamName;
+            oppInput.value = state.opponentName;
+            dateInput.value = state.matchDate;
+            rulesSelect.value = state.ruleMode;
+            venueGymInput.value = state.venueGym || '';
+            venueCityInput.value = state.venueCity || '';
+
+            teamInput.addEventListener('input', (e) => { state.teamName = e.target.value; saveState(); renderHeaderDetailsVisibility(); });
+            oppInput.addEventListener('input', (e) => { state.opponentName = e.target.value; saveState(); renderHeaderDetailsVisibility(); });
+            dateInput.addEventListener('change', (e) => { state.matchDate = e.target.value; saveState(); });
+            venueGymInput.addEventListener('input', (e) => { state.venueGym = e.target.value; saveState(); renderHeaderDetailsVisibility(); });
+            venueCityInput.addEventListener('input', (e) => { state.venueCity = e.target.value; saveState(); renderHeaderDetailsVisibility(); });
+
+            document.getElementById('add-player-form').addEventListener('submit', handleAddPlayer);
+
+            switchTab(state.activeTab || 'roster', false);
+            renderAll();
+        }
+
+        // Schermo sempre acceso mentre sei nella schermata Campo (dove supportato)
+        let wakeLockSentinel = null;
+        async function updateWakeLock() {
+            try {
+                if (!('wakeLock' in navigator)) return;
+                const need = state.activeTab === 'court' && document.visibilityState === 'visible';
+                if (need && !wakeLockSentinel) {
+                    wakeLockSentinel = await navigator.wakeLock.request('screen');
+                    wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
+                } else if (!need && wakeLockSentinel) {
+                    await wakeLockSentinel.release();
+                    wakeLockSentinel = null;
+                }
+            } catch (e) { /* non supportato o negato: nessun problema */ }
+        }
+        document.addEventListener('visibilitychange', updateWakeLock);
+
+        // Funzionamento offline (solo quando la pagina è online su https, non nel visualizzatore di Claude)
+        if ('serviceWorker' in navigator && location.protocol === 'https:') {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js').catch(() => {});
+            });
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                console.error('Errore salvataggio:', e);
+            }
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                applyParsedState(JSON.parse(raw));
+            } catch (e) {
+                console.error('Errore lettura stato:', e);
+            }
+        }
+
+        function applyParsedState(parsed) {
+            try {
+                if (parsed && typeof parsed === 'object') {
+                    const loadedPlayers = Array.isArray(parsed.players) ? parsed.players : DEFAULT_PLAYERS.map(p => ({ ...p }));
+                    const validIds = new Set(loadedPlayers.map(p => p.id));
+                    const loadedOnCourt = Array.isArray(parsed.onCourtPlayerIds)
+                        ? parsed.onCourtPlayerIds.filter(id => validIds.has(id)).slice(0, 5)
+                        : loadedPlayers.slice(0, 5).map(p => p.id);
+
+                    state = {
+                        ...state,
+                        ...parsed,
+                        venueType: ['home', 'away', 'neutral'].includes(parsed.venueType) ? parsed.venueType : 'home',
+                        venueGym: typeof parsed.venueGym === 'string' ? parsed.venueGym : '',
+                        venueCity: typeof parsed.venueCity === 'string' ? parsed.venueCity : 'Montagnana',
+                        matchPhotoDataUrl: typeof parsed.matchPhotoDataUrl === 'string' ? parsed.matchPhotoDataUrl : null,
+                        ruleMode: RULE_MODES[parsed.ruleMode] ? parsed.ruleMode : 'classic',
+                        currentPeriod: Number(parsed.currentPeriod) || 1,
+                        opponentScores: (parsed.opponentScores && typeof parsed.opponentScores === 'object') ? parsed.opponentScores : {},
+                        players: loadedPlayers,
+                        onCourtPlayerIds: loadedOnCourt,
+                        shots: Array.isArray(parsed.shots) ? parsed.shots.map(s => ({ ...s, period: s.period || 1 })) : [],
+                        fouls: Array.isArray(parsed.fouls) ? parsed.fouls.filter(f => f && (f.kind === 'committed' || f.kind === 'drawn')).map(f => ({ ...f, period: f.period || 1 })) : [],
+                        archiveId: typeof parsed.archiveId === 'string' ? parsed.archiveId : null
+                    };
+                    const maxP = RULE_MODES[state.ruleMode].periods;
+                    if (state.currentPeriod > maxP) state.currentPeriod = maxP;
+                }
+            } catch (e) {
+                console.error('Errore lettura stato:', e);
+            }
+        }
+
+        // ==========================================
+        // NAVIGAZIONE & UI HEADER
+        // ==========================================
+        function switchTab(tabName, persist = true) {
+            state.activeTab = tabName;
+            document.body.dataset.tab = tabName;
+            updateWakeLock();
+            if (persist) saveState();
+
+            const tabKeys = ['roster', 'court', 'stats', 'recap'];
+            tabKeys.forEach(key => {
+                const view = document.getElementById(`view-${key}`);
+                const btn = document.getElementById(`tab-btn-${key}`);
+                if (view) {
+                    view.classList.toggle('hidden', key !== tabName);
+                }
+                if (btn) {
+                    if (key === tabName) {
+                        btn.className = 'flex-1 sm:flex-none py-1.5 px-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap flex items-center justify-center gap-2 transition bg-hoop-500 text-white shadow-md shadow-hoop-500/20 shrink-0';
+                    } else {
+                        btn.className = 'flex-1 sm:flex-none py-1.5 px-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap flex items-center justify-center gap-2 transition bg-court-800 hover:bg-slate-700 text-slate-300 shrink-0';
+                    }
+                }
+            });
+
+            if (tabName === 'recap') {
+                renderFinalRecap();
+            }
+        }
+
+        function renderHeaderDetailsVisibility() {
+            const summaryEl = document.getElementById('header-compact-summary');
+            const compactTitleEl = document.getElementById('header-match-title-compact');
+
+            if (compactTitleEl) {
+                compactTitleEl.textContent = `${state.teamName || 'Pallacanestro Montagnana'} vs ${state.opponentName || 'Ospiti'}`;
+            }
+            if (summaryEl) {
+                const modeLabel = RULE_MODES[state.ruleMode]?.label || 'Classico';
+                const venueStr = [getVenueTypeLabel(state.venueType), state.venueGym, state.venueCity].filter(Boolean).join(' • ');
+                summaryEl.textContent = `${modeLabel} • ${state.currentPeriod}°T${venueStr ? ` • ${venueStr}` : ''}`;
+            }
+        }
+
+        function setVenueType(type) {
+            if (!['home', 'away', 'neutral'].includes(type)) return;
+            state.venueType = type;
+            saveState();
+            renderVenueControls();
+            renderHeaderDetailsVisibility();
+        }
+
+        function getVenueTypeLabel(type) {
+            if (type === 'away') return 'Trasferta';
+            if (type === 'neutral') return 'Campo Neutro';
+            return 'In Casa';
+        }
+
+        function renderVenueControls() {
+            ['home', 'away', 'neutral'].forEach(t => {
+                const btn = document.getElementById(`venue-type-${t}`);
+                if (!btn) return;
+                btn.className = state.venueType === t
+                    ? 'px-2.5 py-1 rounded-lg text-xs font-bold transition bg-hoop-500 text-white shadow-sm'
+                    : 'px-2.5 py-1 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white';
+            });
+        }
+
+        // ==========================================
+        // REGOLAMENTO & TEMPI (INCLUSO CUMULATO MB)
+        // ==========================================
+        function changeRuleMode(newMode) {
+            if (!RULE_MODES[newMode]) return;
+            state.ruleMode = newMode;
+            const maxPeriods = RULE_MODES[newMode].periods;
+            if (state.currentPeriod > maxPeriods) state.currentPeriod = maxPeriods;
+            saveState();
+            renderAll();
+            showToast(`Regolamento: ${RULE_MODES[newMode].label}`, 'info');
+        }
+
+        function selectPeriod(periodNum) {
+            const maxPeriods = RULE_MODES[state.ruleMode].periods;
+            if (periodNum < 1 || periodNum > maxPeriods) return;
+            state.currentPeriod = periodNum;
+            saveState();
+            renderAll();
+        }
+
+        // Classico: i punti degli avversari si scrivono come totale del tabellone.
+        // Nello stato restano salvati i punti di ogni tempo (differenza tra un totale e il precedente).
+        function getOpponentCumulative() {
+            const n = RULE_MODES[state.ruleMode].periods;
+            const cum = {};
+            let run = 0;
+            for (let q = 1; q <= n; q++) {
+                const v = state.opponentScores[q];
+                if (v !== undefined && v !== null && v !== '') {
+                    run += Number(v);
+                    cum[q] = run;
+                }
+            }
+            return cum;
+        }
+
+        function setOpponentCumulative(periodNum, rawValue) {
+            const n = RULE_MODES[state.ruleMode].periods;
+            const cum = getOpponentCumulative();
+            if (rawValue === '' || rawValue === null || rawValue === undefined) {
+                delete cum[periodNum];
+            } else {
+                const val = Math.max(0, parseInt(rawValue, 10));
+                if (isNaN(val)) return false;
+                for (let q = 1; q <= n; q++) {
+                    if (cum[q] === undefined || q === periodNum) continue;
+                    if (q < periodNum && cum[q] > val) return false;
+                    if (q > periodNum && cum[q] < val) return false;
+                }
+                cum[periodNum] = val;
+            }
+            const scores = {};
+            let prev = 0;
+            for (let q = 1; q <= n; q++) {
+                if (cum[q] !== undefined) {
+                    scores[q] = cum[q] - prev;
+                    prev = cum[q];
+                }
+            }
+            state.opponentScores = scores;
+            return true;
+        }
+
+        function updateOpponentPeriodScore(periodNum, rawValue) {
+            if (!RULE_MODES[state.ruleMode].resetEachPeriod) {
+                if (!setOpponentCumulative(periodNum, rawValue)) {
+                    showToast('Il totale non può essere più basso di quello del tempo precedente', 'error');
+                    renderPeriodControlsAndScoreboard();
+                    return;
+                }
+            } else if (rawValue === '' || rawValue === null || rawValue === undefined) {
+                delete state.opponentScores[periodNum];
+            } else {
+                const parsed = Math.max(0, parseInt(rawValue, 10));
+                if (!isNaN(parsed)) state.opponentScores[periodNum] = parsed;
+            }
+            saveState();
+            renderPeriodControlsAndScoreboard();
+            renderQuickStatsAndLog();
+            renderFinalRecap();
+        }
+
+        function calculateMatchStandings() {
+            const modeCfg = RULE_MODES[state.ruleMode];
+            const numPeriods = modeCfg.periods;
+            const periodDetails = [];
+
+            let myMatchPoints = 0;
+            let oppMatchPoints = 0;
+            let myTotalBasketPoints = 0;
+            let oppTotalBasketPoints = 0;
+
+            for (let p = 1; p <= numPeriods; p++) {
+                const pStats = calcStatsForFilter(s => (s.period || 1) === p);
+                const myPts = pStats.points;
+                const oppRaw = state.opponentScores[p];
+                const hasOppScore = oppRaw !== undefined && oppRaw !== null && oppRaw !== '';
+                const oppPts = hasOppScore ? Number(oppRaw) : null;
+
+                myTotalBasketPoints += myPts;
+                if (hasOppScore) oppTotalBasketPoints += oppPts;
+
+                let myPeriodResultPts = 0;
+                let oppPeriodResultPts = 0;
+                let outcome = 'pending';
+
+                if (hasOppScore) {
+                    if (myPts > oppPts) {
+                        outcome = 'win';
+                        myPeriodResultPts = 3;
+                        oppPeriodResultPts = 1;
+                    } else if (myPts === oppPts) {
+                        outcome = 'draw';
+                        myPeriodResultPts = 2;
+                        oppPeriodResultPts = 2;
+                    } else {
+                        outcome = 'loss';
+                        myPeriodResultPts = 1;
+                        oppPeriodResultPts = 3;
+                    }
+                    myMatchPoints += myPeriodResultPts;
+                    oppMatchPoints += oppPeriodResultPts;
+                }
+
+                periodDetails.push({
+                    period: p,
+                    myPts,
+                    oppPts,
+                    hasOppScore,
+                    outcome,
+                    myPeriodResultPts,
+                    oppPeriodResultPts
+                });
+            }
+
+            let winnerLabel = '';
+            let tieBreakerUsed = false;
+            const hasAnyOpp = Object.keys(state.opponentScores).length > 0;
+
+            if (hasAnyOpp) {
+                if (modeCfg.resetEachPeriod) {
+                    if (myMatchPoints > oppMatchPoints) {
+                        winnerLabel = 'VITTORIA';
+                    } else if (myMatchPoints < oppMatchPoints) {
+                        winnerLabel = 'SCONFITTA';
+                    } else {
+                        tieBreakerUsed = true;
+                        if (myTotalBasketPoints > oppTotalBasketPoints) {
+                            winnerLabel = 'VITTORIA (Spareggio Cumulato)';
+                        } else if (myTotalBasketPoints < oppTotalBasketPoints) {
+                            winnerLabel = 'SCONFITTA (Spareggio Cumulato)';
+                        } else {
+                            winnerLabel = 'PAREGGIO';
+                        }
+                    }
+                } else {
+                    if (myTotalBasketPoints > oppTotalBasketPoints) winnerLabel = 'VITTORIA';
+                    else if (myTotalBasketPoints < oppTotalBasketPoints) winnerLabel = 'SCONFITTA';
+                    else winnerLabel = 'PAREGGIO';
+                }
+            }
+
+            return {
+                modeCfg,
+                periodDetails,
+                myMatchPoints,
+                oppMatchPoints,
+                myTotalBasketPoints,
+                oppTotalBasketPoints,
+                hasAnyOpp,
+                winnerLabel,
+                tieBreakerUsed
+            };
+        }
+
+        // ==========================================
+        // ROSTER, QUINTETTO/QUARTETTO & CAMBI
+        // ==========================================
+        function sortPlayersByNumber() {
+            state.players.sort((a, b) => {
+                const numA = parseInt(a.number, 10);
+                const numB = parseInt(b.number, 10);
+                if (!isNaN(numA) && !isNaN(numB) && numA !== numB) return numA - numB;
+                return String(a.number).localeCompare(String(b.number));
+            });
+        }
+
+        function getPlayersSortedByPoints() {
+            return [...state.players].sort((a, b) => {
+                const ptsA = calcStatsForFilter(s => s.playerId === a.id).points;
+                const ptsB = calcStatsForFilter(s => s.playerId === b.id).points;
+                if (ptsB !== ptsA) return ptsB - ptsA;
+                const numA = parseInt(a.number, 10);
+                const numB = parseInt(b.number, 10);
+                if (!isNaN(numA) && !isNaN(numB) && numA !== numB) return numA - numB;
+                return String(a.number).localeCompare(String(b.number));
+            });
+        }
+
+        function selectPlayer(playerId) {
+            state.selectedPlayerId = playerId;
+            saveState();
+            renderPlayerSelector();
+        }
+
+        function handleAddPlayer(e) {
+            e.preventDefault();
+            const numInput = document.getElementById('new-player-number');
+            const nameInput = document.getElementById('new-player-name');
+            const number = numInput.value.trim();
+            const name = nameInput.value.trim();
+            if (!number || !name) return;
+
+            if (state.players.some(p => p.number === number)) {
+                showToast(`Numero #${number} già assegnato`, 'warning');
+                return;
+            }
+
+            const newPlayer = { id: 'p_' + Date.now(), number, name };
+            state.players.push(newPlayer);
+            sortPlayersByNumber();
+
+            if (state.onCourtPlayerIds.length < 5) {
+                state.onCourtPlayerIds.push(newPlayer.id);
+                state.selectedPlayerId = newPlayer.id;
+            }
+
+            numInput.value = '';
+            nameInput.value = '';
+            saveState();
+            renderAll();
+            showToast(`Aggiunto #${number} ${name}`, 'success');
+        }
+
+        function updatePlayerField(playerId, field, value) {
+            const player = state.players.find(p => p.id === playerId);
+            if (!player) return;
+            const trimmed = value.trim();
+            if (!trimmed) { renderRosterManagement(); return; }
+
+            if (field === 'number') {
+                if (state.players.some(p => p.id !== playerId && p.number === trimmed)) {
+                    showToast(`Numero #${trimmed} già usato`, 'warning');
+                    renderRosterManagement();
+                    return;
+                }
+                player.number = trimmed;
+                sortPlayersByNumber();
+            } else if (field === 'name') {
+                player.name = trimmed;
+            }
+
+            saveState();
+            renderAll();
+        }
+
+        function togglePlayerOnCourt(playerId, event) {
+            if (event) event.stopPropagation();
+            const idx = state.onCourtPlayerIds.indexOf(playerId);
+            const player = state.players.find(p => p.id === playerId);
+            if (!player) return;
+
+            if (idx !== -1) {
+                state.onCourtPlayerIds.splice(idx, 1);
+                if (state.selectedPlayerId === playerId) {
+                    state.selectedPlayerId = state.onCourtPlayerIds[0] || 'team';
+                }
+                showToast(`#${player.number} ${player.name} in panchina`, 'info');
+            } else {
+                if (isFouledOut(playerId)) {
+                    showToast(`#${player.number} ${player.name} è espulso (5 falli): non può rientrare`, 'error');
+                    return;
+                }
+                if (state.onCourtPlayerIds.length >= 5) {
+                    showToast('Massimo 5 giocatori in campo! Fai uscire qualcuno prima.', 'warning');
+                    return;
+                }
+                state.onCourtPlayerIds.push(playerId);
+                state.selectedPlayerId = playerId;
+                showToast(`#${player.number} ${player.name} in campo`, 'success');
+            }
+
+            saveState();
+            renderAll();
+            renderSubsModal();
+        }
+
+        function startMatchWithLineup() {
+            if (state.onCourtPlayerIds.length < 4) {
+                showToast('Seleziona almeno 4 giocatori in campo prima di iniziare!', 'warning');
+                return;
+            }
+            if (!state.onCourtPlayerIds.includes(state.selectedPlayerId)) {
+                state.selectedPlayerId = state.onCourtPlayerIds[0] || 'team';
+            }
+            saveState();
+            switchTab('court');
+            showToast(`Partita iniziata con ${state.onCourtPlayerIds.length} giocatori in campo!`, 'success');
+        }
+
+        function openSubsModal() {
+            renderSubsModal();
+            const m = document.getElementById('subs-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function closeSubsModal() {
+            const m = document.getElementById('subs-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function renderSubsModal() {
+            const activeList = document.getElementById('subs-active-list');
+            const benchList = document.getElementById('subs-bench-list');
+            const countEl = document.getElementById('subs-on-court-count');
+            const hintEl = document.getElementById('subs-swap-hint');
+            if (!activeList || !benchList) return;
+
+            const onCourtPlayers = state.players.filter(p => state.onCourtPlayerIds.includes(p.id));
+            const benchPlayers = state.players.filter(p => !state.onCourtPlayerIds.includes(p.id));
+
+            countEl.textContent = onCourtPlayers.length;
+            if (onCourtPlayers.length >= 5) {
+                hintEl.textContent = 'Campo pieno (5): fai uscire 1 giocatore per farne entrare un altro';
+                hintEl.classList.remove('hidden');
+            } else {
+                hintEl.classList.add('hidden');
+            }
+
+            const foulTag = (id) => {
+                const n = playerFouls(id);
+                if (n >= FOUL_OUT_LIMIT) return '<span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-black">ESPULSO</span>';
+                if (n === FOUL_OUT_LIMIT - 1) return `<span class="px-1.5 py-0.5 rounded bg-rose-500/30 text-rose-200 text-[10px] font-black">F${n}</span>`;
+                if (n > 0) return `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px] font-black">F${n}</span>`;
+                return '';
+            };
+
+            activeList.innerHTML = onCourtPlayers.length === 0
+                ? '<div class="col-span-full text-xs text-slate-400 italic p-2">Nessun giocatore in campo.</div>'
+                : onCourtPlayers.map(p => {
+                    const warn = playerFouls(p.id) >= FOUL_OUT_LIMIT - 1;
+                    return `
+                    <button onclick="togglePlayerOnCourt('${p.id}')"
+                        class="p-2.5 rounded-xl ${warn ? 'bg-rose-600/25 border border-rose-500' : 'bg-emerald-500/15 border border-emerald-500/40'} hover:bg-rose-500/20 hover:border-rose-500/50 text-left flex items-center justify-between gap-2 transition group">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="px-1.5 py-0.5 rounded ${warn ? 'bg-rose-500/30 text-rose-200' : 'bg-emerald-500/25 text-emerald-300'} font-black text-xs">#${p.number}</span>
+                            <span class="font-bold text-xs sm:text-sm text-white truncate">${p.name}</span>
+                            ${foulTag(p.id)}
+                        </div>
+                        <span class="text-[10px] font-extrabold uppercase ${warn ? 'text-rose-200' : 'text-emerald-300'} group-hover:text-rose-300 shrink-0">Esce &rarr;</span>
+                    </button>
+                `;}).join('');
+
+            benchList.innerHTML = benchPlayers.length === 0
+                ? '<div class="col-span-full text-xs text-slate-400 italic p-2">Nessun giocatore in panchina.</div>'
+                : benchPlayers.map(p => {
+                    const n = playerFouls(p.id);
+                    if (n >= FOUL_OUT_LIMIT) {
+                        return `
+                    <div class="p-2.5 rounded-xl bg-rose-950/40 border border-rose-900 opacity-70 text-left flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 font-black text-xs">#${p.number}</span>
+                            <span class="font-semibold text-xs sm:text-sm text-slate-400 truncate line-through">${p.name}</span>
+                            ${foulTag(p.id)}
+                        </div>
+                    </div>`;
+                    }
+                    const warn = n === FOUL_OUT_LIMIT - 1;
+                    return `
+                    <button onclick="togglePlayerOnCourt('${p.id}')"
+                        class="p-2.5 rounded-xl ${warn ? 'bg-rose-600/25 border border-rose-500' : 'bg-court-950 border border-slate-800'} hover:bg-emerald-500/15 hover:border-emerald-500/40 text-left flex items-center justify-between gap-2 transition group">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="px-1.5 py-0.5 rounded ${warn ? 'bg-rose-500/30 text-rose-200' : 'bg-slate-800 text-slate-300'} font-black text-xs">#${p.number}</span>
+                            <span class="font-semibold text-xs sm:text-sm ${warn ? 'text-rose-100' : 'text-slate-200'} truncate">${p.name}</span>
+                            ${foulTag(p.id)}
+                        </div>
+                        <span class="text-[10px] font-extrabold uppercase text-slate-400 group-hover:text-emerald-300 shrink-0">&larr; Entra</span>
+                    </button>
+                `;}).join('');
+        }
+
+        function loadDefaultRoster() {
+            state.players = DEFAULT_PLAYERS.map(p => ({ ...p }));
+            sortPlayersByNumber();
+            state.onCourtPlayerIds = state.players.slice(0, 5).map(p => p.id);
+            state.selectedPlayerId = state.onCourtPlayerIds[0] || 'team';
+            saveState();
+            renderAll();
+            showToast('Roster di esempio caricato', 'info');
+        }
+
+        function clearRoster() {
+            state.players = [];
+            state.onCourtPlayerIds = [];
+            state.selectedPlayerId = 'team';
+            state.shots.forEach(s => { s.playerId = 'team'; });
+            state.fouls.forEach(f => { f.playerId = 'team'; });
+            saveState();
+            renderAll();
+            showToast('Formazione svuotata', 'warning');
+        }
+
+        function removePlayer(playerId, event) {
+            if (event) event.stopPropagation();
+            state.players = state.players.filter(p => p.id !== playerId);
+            state.onCourtPlayerIds = state.onCourtPlayerIds.filter(id => id !== playerId);
+            state.shots.forEach(s => { if (s.playerId === playerId) s.playerId = 'team'; });
+            state.fouls.forEach(f => { if (f.playerId === playerId) f.playerId = 'team'; });
+            if (state.selectedPlayerId === playerId) state.selectedPlayerId = state.onCourtPlayerIds[0] || 'team';
+            saveState();
+            renderAll();
+        }
+
+        // ==========================================
+        // FOTO PARTITA
+        // ==========================================
+        function handleMatchPhotoUpload(event) {
+            const file = event && event.target && event.target.files && event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const img = new Image();
+                img.onload = function () {
+                    const canvas = document.createElement('canvas');
+                    const maxDim = 900;
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > h && w > maxDim) {
+                        h = Math.round((h * maxDim) / w);
+                        w = maxDim;
+                    } else if (h >= w && h > maxDim) {
+                        w = Math.round((w * maxDim) / h);
+                        h = maxDim;
+                    }
+                    canvas.width = w;
+                    canvas.height = h;
+                    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                    state.matchPhotoDataUrl = canvas.toDataURL('image/jpeg', 0.8);
+                    saveState();
+                    renderMatchPhoto();
+                    showToast('Foto aggiunta al report!', 'success');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+
+        function removeMatchPhoto() {
+            state.matchPhotoDataUrl = null;
+            saveState();
+            renderMatchPhoto();
+            showToast('Foto rimossa', 'info');
+        }
+
+        function renderMatchPhoto() {
+            const rosterBox = document.getElementById('roster-photo-preview-box');
+            const rosterImg = document.getElementById('roster-photo-preview-img');
+            const removeBtn = document.getElementById('remove-photo-btn');
+            const recapBox = document.getElementById('recap-photo-container');
+            const recapImg = document.getElementById('recap-match-photo-img');
+
+            const hasPhoto = Boolean(state.matchPhotoDataUrl);
+            if (rosterBox) rosterBox.classList.toggle('hidden', !hasPhoto);
+            if (removeBtn) removeBtn.classList.toggle('hidden', !hasPhoto);
+            if (rosterImg) rosterImg.src = hasPhoto ? state.matchPhotoDataUrl : '';
+            if (recapBox) recapBox.classList.toggle('hidden', !hasPhoto);
+            if (recapImg) recapImg.src = hasPhoto ? state.matchPhotoDataUrl : '';
+        }
+
+        // ==========================================
+        // REGISTRAZIONE TIRI & RESET
+        // ==========================================
+        function recordShot(type, made) {
+            if (!SHOT_TYPES[type]) return;
+            const shot = {
+                id: 's_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                playerId: state.selectedPlayerId || 'team',
+                type,
+                made: Boolean(made),
+                period: state.currentPeriod || 1,
+                ts: Date.now()
+            };
+            state.shots.push(shot);
+            saveState();
+            renderAll();
+
+            const player = state.players.find(p => p.id === shot.playerId);
+            const actor = player ? `#${player.number} ${player.name}` : 'Squadra';
+            showToast(`${actor}: ${SHOT_TYPES[type].short} ${made ? `(+${SHOT_TYPES[type].points} PT)` : '(Sbagliato)'}`, made ? 'success' : 'error');
+        }
+
+        function countFouls(filterFn) {
+            let committed = 0, drawn = 0;
+            state.fouls.forEach(f => {
+                if (!filterFn(f)) return;
+                if (f.kind === 'committed') committed++; else drawn++;
+            });
+            return { committed, drawn };
+        }
+
+        const FOUL_OUT_LIMIT = 5;
+        function playerFouls(playerId) { return countFouls(f => f.playerId === playerId).committed; }
+        function isFouledOut(playerId) { return playerId !== 'team' && playerFouls(playerId) >= FOUL_OUT_LIMIT; }
+
+        // Chi ha 5 falli commessi esce dal campo e non può rientrare
+        function enforceFouledOut() {
+            const before = state.onCourtPlayerIds.length;
+            state.onCourtPlayerIds = state.onCourtPlayerIds.filter(id => !isFouledOut(id));
+            if (state.selectedPlayerId !== 'team' && !state.onCourtPlayerIds.includes(state.selectedPlayerId)) {
+                state.selectedPlayerId = state.onCourtPlayerIds[0] || 'team';
+            }
+            return before !== state.onCourtPlayerIds.length;
+        }
+
+        function recordFoul(kind) {
+            const foul = {
+                id: 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                playerId: state.selectedPlayerId || 'team',
+                kind: kind === 'drawn' ? 'drawn' : 'committed',
+                period: state.currentPeriod || 1,
+                ts: Date.now()
+            };
+            state.fouls.push(foul);
+            const fouledOutNow = foul.kind === 'committed' && isFouledOut(foul.playerId);
+            enforceFouledOut();
+            saveState();
+            renderAll();
+
+            const player = state.players.find(p => p.id === foul.playerId);
+            const actor = player ? `#${player.number} ${player.name}` : 'Squadra';
+            const tot = countFouls(f => f.playerId === foul.playerId);
+            showToast(foul.kind === 'committed'
+                ? `${actor}: fallo commesso (${tot.committed})`
+                : `${actor}: fallo subito (${tot.drawn})`, 'warning');
+            if (fouledOutNow) {
+                showToast(`${actor}: 5 falli, espulso. Scegli il cambio`, 'error');
+                openSubsModal();
+            }
+        }
+
+        function undoLastAction() {
+            const lastShot = state.shots[state.shots.length - 1];
+            const lastFoul = state.fouls[state.fouls.length - 1];
+            if (!lastShot && !lastFoul) return;
+            if (lastFoul && (!lastShot || (lastFoul.ts || 0) >= (lastShot.ts || 0))) state.fouls.pop();
+            else state.shots.pop();
+            saveState();
+            renderAll();
+            showToast('Ultima azione annullata', 'warning');
+        }
+
+        function openResetModal() {
+            const m = document.getElementById('reset-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function closeResetModal() {
+            const m = document.getElementById('reset-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function resetMatchStatsOnly() {
+            state.shots = [];
+            state.fouls = [];
+            state.archiveId = null;
+            state.opponentScores = {};
+            state.currentPeriod = 1;
+            saveState();
+            renderAll();
+            closeResetModal();
+            showToast('Statistiche azzerate', 'info');
+        }
+
+        function resetEverything() {
+            state.shots = [];
+            state.fouls = [];
+            state.archiveId = null;
+            state.opponentScores = {};
+            state.currentPeriod = 1;
+            state.matchPhotoDataUrl = null;
+            state.players = DEFAULT_PLAYERS.map(p => ({ ...p }));
+            sortPlayersByNumber();
+            state.onCourtPlayerIds = state.players.slice(0, 5).map(p => p.id);
+            state.selectedPlayerId = state.onCourtPlayerIds[0] || 'team';
+            saveState();
+            renderAll();
+            closeResetModal();
+            showToast('Reset completo eseguito', 'warning');
+        }
+
+        // ==========================================
+        // ARCHIVIO PARTITE, TOTALI STAGIONE & BACKUP
+        // ==========================================
+        const ARCHIVE_KEY = 'basketstats_montagnana_archive_v1';
+        let archiveCache = null;
+        let archiveConfirm = null;      // { type: 'open' | 'delete', id }
+        let pendingRestore = null;
+
+        function archEsc(v) {
+            return String(v == null ? '' : v).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+        }
+
+        function archDate(iso) {
+            const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
+            return m ? `${m[3]}/${m[2]}/${m[1]}` : (iso || 's.d.');
+        }
+
+        function loadArchive() {
+            if (archiveCache) return archiveCache;
+            let arr = [];
+            try {
+                const raw = localStorage.getItem(ARCHIVE_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                if (Array.isArray(parsed)) arr = parsed.filter(m => m && m.id && m.data && typeof m.data === 'object');
+            } catch (e) { /* archivio non leggibile: parto vuoto */ }
+            archiveCache = arr;
+            return arr;
+        }
+
+        function saveArchive(arr) {
+            archiveCache = arr;
+            try {
+                localStorage.setItem(ARCHIVE_KEY, JSON.stringify(arr));
+                return true;
+            } catch (e) {
+                console.error('Errore salvataggio archivio:', e);
+                return false;
+            }
+        }
+
+        function snapshotCurrentMatch() {
+            return JSON.parse(JSON.stringify({
+                teamName: state.teamName,
+                opponentName: state.opponentName,
+                matchDate: state.matchDate,
+                venueType: state.venueType,
+                venueGym: state.venueGym,
+                venueCity: state.venueCity,
+                ruleMode: state.ruleMode,
+                players: state.players,
+                onCourtPlayerIds: state.onCourtPlayerIds,
+                opponentScores: state.opponentScores,
+                shots: state.shots,
+                fouls: state.fouls
+            }));
+        }
+
+        // Esegue un calcolo su una partita archiviata senza toccare quella in corso
+        function withSnapshot(data, fn) {
+            const backup = state;
+            state = {
+                ...backup,
+                ...data,
+                ruleMode: RULE_MODES[data.ruleMode] ? data.ruleMode : 'classic',
+                opponentScores: data.opponentScores || {},
+                shots: Array.isArray(data.shots) ? data.shots : [],
+                fouls: Array.isArray(data.fouls) ? data.fouls : [],
+                matchPhotoDataUrl: null
+            };
+            try { return fn(); } finally { state = backup; }
+        }
+
+        function summarizeArchivedMatch(data) {
+            return withSnapshot(data, () => {
+                const st = calculateMatchStandings();
+                return {
+                    my: st.myTotalBasketPoints, opp: st.oppTotalBasketPoints, hasOpp: st.hasAnyOpp,
+                    myMP: st.myMatchPoints, oppMP: st.oppMatchPoints, mini: st.modeCfg.resetEachPeriod,
+                    label: st.winnerLabel
+                };
+            });
+        }
+
+        function computeSeasonTotals(arr) {
+            const map = {};
+            arr.forEach(m => {
+                const d = m.data;
+                (d.players || []).forEach(p => {
+                    const key = String(p.name || '').trim().toLowerCase();
+                    if (!key) return;
+                    const r = map[key] || (map[key] = { name: p.name, number: p.number, last: '', games: 0, pts: 0, fgM: 0, fgA: 0, p3M: 0, p3A: 0, ftM: 0, ftA: 0, ff: 0, fs: 0 });
+                    r.games += 1;
+                    if ((d.matchDate || '') >= r.last) { r.last = d.matchDate || ''; r.number = p.number; r.name = p.name; }
+                    (d.shots || []).forEach(sh => {
+                        if (sh.playerId !== p.id) return;
+                        const meta = SHOT_TYPES[sh.type];
+                        if (!meta) return;
+                        if (meta.isFieldGoal) { r.fgA++; if (sh.made) r.fgM++; }
+                        if (sh.type === 'three_pt') { r.p3A++; if (sh.made) r.p3M++; }
+                        if (sh.type === 'free_throw') { r.ftA++; if (sh.made) r.ftM++; }
+                        if (sh.made) r.pts += meta.points;
+                    });
+                    (d.fouls || []).forEach(f => {
+                        if (f.playerId !== p.id) return;
+                        if (f.kind === 'committed') r.ff++; else if (f.kind === 'drawn') r.fs++;
+                    });
+                });
+            });
+            return Object.values(map).sort((a, b) => b.pts - a.pts || b.games - a.games);
+        }
+
+        function syncSetupInputs() {
+            const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+            set('team-name', state.teamName || '');
+            set('opponent-name', state.opponentName || '');
+            set('match-date', state.matchDate || '');
+            set('rules-select', state.ruleMode);
+            set('venue-gym', state.venueGym || '');
+            set('venue-city', state.venueCity || '');
+        }
+
+        function openArchiveModal() {
+            archiveConfirm = null;
+            const m = document.getElementById('archive-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+            renderArchiveModal();
+        }
+
+        function closeArchiveModal() {
+            const m = document.getElementById('archive-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function archiveCurrentMatch() {
+            if (state.shots.length === 0 && state.fouls.length === 0) {
+                showToast('Nessun tiro o fallo registrato: niente da archiviare', 'warning');
+                return;
+            }
+            const arr = loadArchive().slice();
+            const data = snapshotCurrentMatch();
+            const idx = state.archiveId ? arr.findIndex(m => m.id === state.archiveId) : -1;
+            let updated = false;
+            if (idx >= 0) {
+                arr[idx] = { ...arr[idx], savedAt: Date.now(), data };
+                updated = true;
+            } else {
+                const id = 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+                arr.push({ id, savedAt: Date.now(), data });
+                state.archiveId = id;
+                saveState();
+            }
+            const ok = saveArchive(arr);
+            renderArchiveModal();
+            showToast(ok ? (updated ? 'Partita aggiornata in archivio' : 'Partita salvata in archivio')
+                         : 'Salvata solo per questa sessione: scarica il backup per non perderla', ok ? 'success' : 'warning');
+        }
+
+        function askArchiveConfirm(type, id) {
+            archiveConfirm = { type, id };
+            renderArchiveModal();
+        }
+
+        function cancelArchiveConfirm() {
+            archiveConfirm = null;
+            renderArchiveModal();
+        }
+
+        function deleteArchivedMatch(id) {
+            saveArchive(loadArchive().filter(m => m.id !== id));
+            if (state.archiveId === id) { state.archiveId = null; saveState(); }
+            archiveConfirm = null;
+            renderArchiveModal();
+            showToast('Partita eliminata dall\'archivio', 'info');
+        }
+
+        function openArchivedMatch(id) {
+            const m = loadArchive().find(x => x.id === id);
+            if (!m) return;
+            const d = JSON.parse(JSON.stringify(m.data));
+            state = {
+                ...state,
+                ...d,
+                matchPhotoDataUrl: null,
+                archiveId: m.id,
+                currentPeriod: 1,
+                ruleMode: RULE_MODES[d.ruleMode] ? d.ruleMode : 'classic',
+                players: Array.isArray(d.players) ? d.players : [],
+                shots: Array.isArray(d.shots) ? d.shots : [],
+                fouls: Array.isArray(d.fouls) ? d.fouls : [],
+                opponentScores: d.opponentScores || {}
+            };
+            const valid = new Set(state.players.map(p => p.id));
+            state.onCourtPlayerIds = (Array.isArray(d.onCourtPlayerIds) ? d.onCourtPlayerIds : []).filter(x => valid.has(x)).slice(0, 5);
+            sortPlayersByNumber();
+            state.selectedPlayerId = state.onCourtPlayerIds[0] || 'team';
+            archiveConfirm = null;
+            saveState();
+            syncSetupInputs();
+            switchTab('recap');
+            renderAll();
+            closeArchiveModal();
+            showToast('Partita riaperta dall\'archivio', 'success');
+        }
+
+        // ---- Backup ----
+        function buildBackupJson() {
+            return JSON.stringify({
+                app: 'basketstats-montagnana',
+                version: 1,
+                exportedAt: new Date().toISOString(),
+                state: { ...state, matchPhotoDataUrl: null },
+                archive: loadArchive()
+            });
+        }
+
+        function downloadBackup() {
+            const json = buildBackupJson();
+            const day = new Date().toISOString().split('T')[0];
+            const a = document.createElement('a');
+            a.href = 'data:application/json;charset=utf-8,' + encodeURIComponent(json);
+            a.download = `BasketStats_backup_${day}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            const box = document.getElementById('archive-io-text');
+            if (box) box.value = json;
+            showToast('Backup pronto. Se il download non parte, usa "Copia backup" e incolla il testo in una nota', 'info');
+        }
+
+        async function copyBackup() {
+            const json = buildBackupJson();
+            const box = document.getElementById('archive-io-text');
+            if (box) box.value = json;
+            let copied = false;
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(json);
+                    copied = true;
+                }
+            } catch (e) { /* provo il metodo alternativo */ }
+            if (!copied && box) {
+                try { box.focus(); box.select(); copied = document.execCommand('copy'); } catch (e) { /* niente */ }
+            }
+            showToast(copied ? 'Backup copiato: incollalo in una nota o in una mail'
+                             : 'Seleziona il testo nel riquadro e copialo a mano', copied ? 'success' : 'warning');
+        }
+
+        function parseBackupText(text) {
+            let obj;
+            try { obj = JSON.parse(String(text || '').trim()); } catch (e) { obj = null; }
+            if (!obj || obj.app !== 'basketstats-montagnana' || (!obj.state && !Array.isArray(obj.archive))) {
+                pendingRestore = null;
+                showToast('File o testo non riconosciuto come backup di BasketStats', 'error');
+                renderArchiveModal();
+                return;
+            }
+            pendingRestore = {
+                exportedAt: obj.exportedAt || '',
+                state: obj.state && typeof obj.state === 'object' ? obj.state : null,
+                archive: Array.isArray(obj.archive) ? obj.archive.filter(m => m && m.id && m.data && typeof m.data === 'object') : []
+            };
+            renderArchiveModal();
+        }
+
+        function restoreFromText() {
+            const box = document.getElementById('archive-io-text');
+            parseBackupText(box ? box.value : '');
+        }
+
+        function restoreFromFile(input) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => parseBackupText(reader.result);
+            reader.onerror = () => showToast('Impossibile leggere il file', 'error');
+            reader.readAsText(file);
+            input.value = '';
+        }
+
+        function confirmRestore() {
+            if (!pendingRestore) return;
+            const byId = {};
+            loadArchive().forEach(m => { byId[m.id] = m; });
+            pendingRestore.archive.forEach(m => { byId[m.id] = m; });
+            saveArchive(Object.values(byId));
+            if (pendingRestore.state) {
+                applyParsedState(pendingRestore.state);
+                sortPlayersByNumber();
+                saveState();
+                syncSetupInputs();
+                switchTab(state.activeTab || 'roster', false);
+                renderAll();
+            }
+            pendingRestore = null;
+            renderArchiveModal();
+            showToast('Backup ripristinato', 'success');
+        }
+
+        function cancelRestore() {
+            pendingRestore = null;
+            renderArchiveModal();
+        }
+
+        // ---- Disegno della finestra ----
+        function renderArchiveModal() {
+            const body = document.getElementById('archive-modal-body');
+            if (!body) return;
+            const typedText = (document.getElementById('archive-io-text') || {}).value || '';
+            const arr = loadArchive().slice().sort((a, b) => (b.data.matchDate || '').localeCompare(a.data.matchDate || '') || (b.savedAt || 0) - (a.savedAt || 0));
+            const inArchive = !!(state.archiveId && arr.some(m => m.id === state.archiveId));
+            const hasData = state.shots.length > 0 || state.fouls.length > 0;
+
+            // 1) partita in corso
+            let html = `
+                <section class="bg-court-950 border border-slate-800 rounded-xl p-3">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Partita in corso</div>
+                    <div class="text-sm font-extrabold text-white">${archEsc(state.teamName)} vs ${archEsc(state.opponentName)}</div>
+                    <div class="text-xs text-slate-400 mb-2">${archDate(state.matchDate)} &bull; ${state.shots.length} tiri, ${state.fouls.length} falli registrati</div>
+                    <button onclick="archiveCurrentMatch()" ${hasData ? '' : 'disabled'}
+                        class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:pointer-events-none text-white rounded-xl text-sm font-black">
+                        ${inArchive ? 'Aggiorna in archivio' : 'Salva in archivio'}
+                    </button>
+                    <p class="text-[11px] text-slate-500 mt-1.5">La foto della partita non viene archiviata. Per cominciare una nuova partita usa Reset: così quella salvata non viene sovrascritta.</p>
+                </section>`;
+
+            // 2) partite salvate
+            html += `<section><div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Partite salvate (${arr.length})</div>`;
+            if (arr.length === 0) {
+                html += `<div class="text-xs text-slate-400 italic bg-court-950 border border-slate-800 rounded-xl p-3">Ancora nessuna partita in archivio.</div>`;
+            } else {
+                html += `<div class="space-y-1.5">` + arr.map(m => {
+                    const d = m.data;
+                    const sm = summarizeArchivedMatch(d);
+                    let res = sm.hasOpp ? (sm.mini ? `${sm.myMP}-${sm.oppMP} pt (${sm.my}-${sm.opp})` : `${sm.my}-${sm.opp}`) : `${sm.my} pt fatti`;
+                    const conf = archiveConfirm && archiveConfirm.id === m.id ? archiveConfirm.type : null;
+                    const actions = conf === 'open'
+                        ? `<span class="text-[11px] text-amber-300 mr-1">Sostituisce la partita in corso</span>
+                           <button onclick="openArchivedMatch('${m.id}')" class="py-1.5 px-2.5 bg-amber-600 text-white rounded-lg text-xs font-black">Conferma</button>
+                           <button onclick="cancelArchiveConfirm()" class="py-1.5 px-2.5 bg-slate-800 text-slate-300 rounded-lg text-xs font-bold">No</button>`
+                        : conf === 'delete'
+                        ? `<span class="text-[11px] text-rose-300 mr-1">Eliminare?</span>
+                           <button onclick="deleteArchivedMatch('${m.id}')" class="py-1.5 px-2.5 bg-rose-600 text-white rounded-lg text-xs font-black">Elimina</button>
+                           <button onclick="cancelArchiveConfirm()" class="py-1.5 px-2.5 bg-slate-800 text-slate-300 rounded-lg text-xs font-bold">No</button>`
+                        : `<button onclick="askArchiveConfirm('open','${m.id}')" class="py-1.5 px-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-bold">Riapri</button>
+                           <button onclick="askArchiveConfirm('delete','${m.id}')" class="py-1.5 px-2.5 bg-rose-600/20 text-rose-300 rounded-lg text-xs font-bold">Elimina</button>`;
+                    return `
+                        <div class="bg-court-950 border ${m.id === state.archiveId ? 'border-hoop-500/60' : 'border-slate-800'} rounded-xl p-2.5">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0">
+                                    <div class="text-xs font-extrabold text-white truncate">${archEsc(d.teamName)} vs ${archEsc(d.opponentName)}</div>
+                                    <div class="text-[11px] text-slate-400">${archDate(d.matchDate)} &bull; ${archEsc((RULE_MODES[d.ruleMode] || RULE_MODES.classic).label)}</div>
+                                </div>
+                                <div class="text-right shrink-0">
+                                    <div class="text-sm font-black text-hoop-500">${res}</div>
+                                    <div class="text-[10px] text-slate-400">${archEsc(sm.hasOpp ? sm.label : '')}</div>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-end gap-1.5 mt-2 flex-wrap">${actions}</div>
+                        </div>`;
+                }).join('') + `</div>`;
+            }
+            html += `</section>`;
+
+            // 3) totali stagione
+            const tot = computeSeasonTotals(arr);
+            html += `<section><div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Totali stagione</div>`;
+            if (tot.length === 0) {
+                html += `<div class="text-xs text-slate-400 italic bg-court-950 border border-slate-800 rounded-xl p-3">Compaiono dopo la prima partita salvata.</div>`;
+            } else {
+                html += `<div class="overflow-x-auto bg-court-950 border border-slate-800 rounded-xl">
+                    <table class="w-full text-[11px] text-left whitespace-nowrap">
+                        <thead class="text-slate-400 uppercase"><tr class="border-b border-slate-800">
+                            <th class="py-2 px-2">Giocatore</th><th class="py-2 px-1.5 text-center">G</th><th class="py-2 px-1.5 text-center text-hoop-500">PTS</th><th class="py-2 px-1.5 text-center">Media</th><th class="py-2 px-1.5 text-center">FG</th><th class="py-2 px-1.5 text-center">3PT</th><th class="py-2 px-1.5 text-center">TL</th><th class="py-2 px-1.5 text-center text-amber-300">FF</th><th class="py-2 px-1.5 text-center text-sky-300">FS</th>
+                        </tr></thead>
+                        <tbody class="divide-y divide-slate-800/80">` + tot.map(r => `
+                            <tr>
+                                <td class="py-1.5 px-2 font-bold text-white"><span class="text-hoop-500">#${archEsc(r.number)}</span> ${archEsc(r.name)}</td>
+                                <td class="py-1.5 px-1.5 text-center font-mono">${r.games}</td>
+                                <td class="py-1.5 px-1.5 text-center font-mono font-black text-white">${r.pts}</td>
+                                <td class="py-1.5 px-1.5 text-center font-mono">${(r.pts / r.games).toFixed(1)}</td>
+                                <td class="py-1.5 px-1.5 text-center font-mono">${r.fgM}/${r.fgA}</td>
+                                <td class="py-1.5 px-1.5 text-center font-mono">${r.p3M}/${r.p3A}</td>
+                                <td class="py-1.5 px-1.5 text-center font-mono">${r.ftM}/${r.ftA}</td>
+                                <td class="py-1.5 px-1.5 text-center font-mono text-amber-300">${r.ff}</td>
+                                <td class="py-1.5 px-1.5 text-center font-mono text-sky-300">${r.fs}</td>
+                            </tr>`).join('') + `</tbody></table></div>
+                    <p class="text-[10px] text-slate-500 mt-1">G = partite con il giocatore convocato. FF/FS = falli fatti/subiti. I giocatori sono riconosciuti dal nome.</p>`;
+            }
+            html += `</section>`;
+
+            // 4) backup
+            html += `
+                <section class="bg-court-950 border border-slate-800 rounded-xl p-3 space-y-2">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Backup &amp; ripristino</div>
+                    <p class="text-[11px] text-slate-400">Il backup contiene la partita in corso e tutto l'archivio (senza foto). Conservalo fuori dal telefono: in una mail, in una nota o su File.</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="downloadBackup()" class="py-2.5 bg-sky-600 hover:bg-sky-500 text-white rounded-xl text-xs font-black">Scarica backup</button>
+                        <button onclick="copyBackup()" class="py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-100 rounded-xl text-xs font-bold">Copia backup</button>
+                    </div>
+                    <label class="block w-full py-2.5 text-center bg-slate-800 hover:bg-slate-700 text-slate-100 rounded-xl text-xs font-bold cursor-pointer">
+                        Ripristina da file&hellip;
+                        <input type="file" accept=".json,application/json,text/plain" class="hidden" onchange="restoreFromFile(this)">
+                    </label>
+                    <textarea id="archive-io-text" rows="3" placeholder="Qui compare il testo del backup. Per ripristinare da testo, incollalo qui e tocca il pulsante sotto."
+                        class="w-full bg-court-900 border border-slate-700 rounded-lg p-2 text-[11px] font-mono text-slate-300">${archEsc(typedText)}</textarea>
+                    <button onclick="restoreFromText()" class="w-full py-2 bg-slate-800 hover:bg-slate-700 text-slate-100 rounded-xl text-xs font-bold">Ripristina da testo</button>`;
+            if (pendingRestore) {
+                html += `
+                    <div class="bg-amber-500/10 border border-amber-500/40 rounded-xl p-2.5 text-xs text-amber-100">
+                        Backup del ${archEsc(pendingRestore.exportedAt ? archDate(pendingRestore.exportedAt.split('T')[0]) : 's.d.')}:
+                        ${pendingRestore.state ? 'partita in corso (' + archEsc(pendingRestore.state.teamName || '') + ' vs ' + archEsc(pendingRestore.state.opponentName || '') + ')' : 'nessuna partita in corso'},
+                        ${pendingRestore.archive.length} ${pendingRestore.archive.length === 1 ? 'partita' : 'partite'} in archivio.
+                        La partita in corso verrà sostituita; l'archivio viene unito a quello attuale.
+                        <div class="flex gap-2 mt-2">
+                            <button onclick="confirmRestore()" class="flex-1 py-2 bg-amber-600 text-white rounded-lg text-xs font-black">Ripristina</button>
+                            <button onclick="cancelRestore()" class="flex-1 py-2 bg-slate-800 text-slate-200 rounded-lg text-xs font-bold">Annulla</button>
+                        </div>
+                    </div>`;
+            }
+            html += `</section>`;
+            body.innerHTML = html;
+        }
+
+        // ==========================================
+        // CALCOLO STATISTICHE
+        // ==========================================
+        function calcStatsForFilter(filterFn) {
+            const stats = {
+                layup_dx: { made: 0, att: 0, pts: 0 },
+                layup_sx: { made: 0, att: 0, pts: 0 },
+                two_pt: { made: 0, att: 0, pts: 0 },
+                three_pt: { made: 0, att: 0, pts: 0 },
+                free_throw: { made: 0, att: 0, pts: 0 },
+                fgMade: 0,
+                fgAtt: 0,
+                points: 0
+            };
+
+            state.shots.filter(filterFn).forEach(s => {
+                const meta = SHOT_TYPES[s.type];
+                if (!meta || !stats[s.type]) return;
+                stats[s.type].att += 1;
+                if (s.made) {
+                    stats[s.type].made += 1;
+                    stats[s.type].pts += meta.points;
+                    stats.points += meta.points;
+                }
+                if (meta.isFieldGoal) {
+                    stats.fgAtt += 1;
+                    if (s.made) stats.fgMade += 1;
+                }
+            });
+            return stats;
+        }
+
+        function calcClassicMetrics(st) {
+            const twoMade = st.layup_dx.made + st.layup_sx.made + st.two_pt.made;
+            const twoAtt = st.layup_dx.att + st.layup_sx.att + st.two_pt.att;
+            const threeMade = st.three_pt.made;
+            const threeAtt = st.three_pt.att;
+            const fgMade = st.fgMade;
+            const fgAtt = st.fgAtt;
+            const ftMade = st.free_throw.made;
+            const ftAtt = st.free_throw.att;
+            const efgPct = fgAtt > 0 ? Math.round(((fgMade + 0.5 * threeMade) / fgAtt) * 100) + '%' : '0%';
+            const tsDenom = 2 * (fgAtt + 0.44 * ftAtt);
+            const tsPct = tsDenom > 0 ? Math.round((st.points / tsDenom) * 100) + '%' : '0%';
+
+            return { twoMade, twoAtt, threeMade, threeAtt, fgMade, fgAtt, ftMade, ftAtt, efgPct, tsPct };
+        }
+
+        function formatPct(made, att) {
+            return (!att || att === 0) ? '0%' : Math.round((made / att) * 100) + '%';
+        }
+
+        function formatStatCell(made, att) {
+            if (att === 0) return '<span class="text-slate-600">0/0</span>';
+            return `<span class="text-white font-semibold">${made}/${att}</span> <span class="text-[11px] text-slate-400">(${formatPct(made, att)})</span>`;
+        }
+
+        // ==========================================
+        // RENDERING COMPLETO
+        // ==========================================
+        function renderAll() {
+            enforceFouledOut();
+            renderVenueControls();
+            renderHeaderDetailsVisibility();
+            renderMatchPhoto();
+            renderPeriodControlsAndScoreboard();
+            renderPlayerSelector();
+            renderRosterManagement();
+            renderQuickStatsAndLog();
+            renderTeamSummary();
+            renderLayupComparison();
+            renderPlayersBoxscore();
+            renderFinalRecap();
+        }
+
+        function renderPeriodControlsAndScoreboard() {
+            const pillsContainer = document.getElementById('period-selector-pills');
+            const liveBadge = document.getElementById('current-period-live-badge');
+            const gridContainer = document.getElementById('periods-scoreboard-grid');
+            const hintEl = document.getElementById('rules-explanation-hint');
+
+            const standings = calculateMatchStandings();
+            const { modeCfg, periodDetails } = standings;
+
+            if (hintEl) hintEl.textContent = modeCfg.hint;
+
+            if (pillsContainer) {
+                pillsContainer.innerHTML = periodDetails.map(pd => `
+                    <button onclick="selectPeriod(${pd.period})"
+                        class="px-2 py-1.5 rounded-lg text-xs font-black transition ${
+                            state.currentPeriod === pd.period ? 'bg-hoop-500 text-white' : 'bg-court-800 hover:bg-slate-700 text-slate-300'
+                        }">
+                        ${pd.period}°T
+                    </button>
+                `).join('');
+            }
+
+            const activeDetail = periodDetails.find(d => d.period === state.currentPeriod) || periodDetails[0];
+            if (liveBadge && activeDetail) {
+                liveBadge.innerHTML = `
+                    <span class="text-white font-black">${activeDetail.myPts}</span>
+                    <span class="text-slate-500">vs</span>
+                    <span class="text-slate-300 font-bold">${activeDetail.hasOppScore ? activeDetail.oppPts : '—'}</span>
+                `;
+            }
+
+            if (gridContainer) {
+                gridContainer.className = modeCfg.periods === 6
+                    ? 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5'
+                    : 'grid grid-cols-2 sm:grid-cols-4 gap-2.5';
+
+                gridContainer.innerHTML = periodDetails.map(pd => {
+                    const isActive = state.currentPeriod === pd.period;
+                    const classic = !modeCfg.resetEachPeriod;
+                    const oppCum = getOpponentCumulative();
+                    const myCum = periodDetails.filter(d => d.period <= pd.period).reduce((acc, d) => acc + d.myPts, 0);
+                    let badgeHtml = '<span class="text-[10px] text-slate-500">In attesa</span>';
+                    if (modeCfg.resetEachPeriod && pd.hasOppScore) {
+                        if (pd.outcome === 'win') badgeHtml = '<span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">3-1</span>';
+                        else if (pd.outcome === 'draw') badgeHtml = '<span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">2-2</span>';
+                        else badgeHtml = '<span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300">1-3</span>';
+                    }
+
+                    return `
+                        <div onclick="selectPeriod(${pd.period})"
+                            class="cursor-pointer rounded-xl p-2.5 border transition ${
+                                isActive ? 'bg-court-950 border-hoop-500' : 'bg-court-950/60 border-slate-800 hover:border-slate-700'
+                            }">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <span class="text-xs font-black ${isActive ? 'text-hoop-500' : 'text-slate-300'}">${pd.period}° Tempo</span>
+                                ${badgeHtml}
+                            </div>
+                            <div class="grid grid-cols-2 gap-1.5 text-center">
+                                <div class="bg-court-900 border border-slate-800 rounded-lg py-1">
+                                    <span class="block text-[9px] uppercase text-slate-400">Montagnana</span>
+                                    <span class="text-sm font-black text-white">${classic ? myCum : pd.myPts}</span>
+                                    ${classic ? `<span class="block text-[9px] text-slate-500">+${pd.myPts} nel tempo</span>` : ''}
+                                </div>
+                                <div onclick="event.stopPropagation()" class="bg-court-900 border border-slate-700 rounded-lg py-1">
+                                    <span class="block text-[9px] uppercase text-slate-400 truncate px-1">${String(state.opponentName || 'Avversari').replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]))}</span>
+                                    <input type="number" min="0" inputmode="numeric" placeholder="-"
+                                        value="${classic ? (oppCum[pd.period] !== undefined ? oppCum[pd.period] : '') : (pd.hasOppScore ? pd.oppPts : '')}"
+                                        onchange="updateOpponentPeriodScore(${pd.period}, this.value)"
+                                        class="w-full bg-transparent text-center text-sm font-black text-amber-300 placeholder-slate-600 focus:outline-none">
+                                    ${classic && pd.hasOppScore ? `<span class="block text-[9px] text-slate-500">+${pd.oppPts} nel tempo</span>` : ''}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        function renderPlayerSelector() {
+            const grid = document.getElementById('player-selector-grid');
+            const teamSlot = document.getElementById('team-selector-slot');
+            const onCourtPlayers = state.players.filter(p => state.onCourtPlayerIds.includes(p.id));
+            const benchCount = Math.max(0, state.players.length - onCourtPlayers.length);
+
+            document.getElementById('on-court-badge-count').textContent = onCourtPlayers.length;
+            document.getElementById('bench-count-label').textContent = benchCount;
+
+            if (state.selectedPlayerId !== 'team' && !state.onCourtPlayerIds.includes(state.selectedPlayerId)) {
+                state.selectedPlayerId = onCourtPlayers[0] ? onCourtPlayers[0].id : 'team';
+            }
+
+            let html = '';
+            if (onCourtPlayers.length === 0) {
+                grid.style.gridTemplateColumns = '1fr';
+                html = `<div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/40 text-xs text-amber-200">Nessun giocatore in campo. Tocca <strong>Cambi</strong> per selezionarli.</div>`;
+            } else {
+                grid.style.gridTemplateColumns = `repeat(${onCourtPlayers.length}, minmax(0, 1fr))`;
+                onCourtPlayers.forEach(p => {
+                    const active = state.selectedPlayerId === p.id;
+                    const pStats = calcStatsForFilter(s => s.playerId === p.id);
+                    const fl = playerFouls(p.id);
+                    const warn = fl >= FOUL_OUT_LIMIT - 1;
+                    const parts = String(p.name || '').trim().split(/\s+/);
+                    const shortName = parts.length > 1 ? parts[parts.length - 1] : (parts[0] || '');
+                    html += `
+                        <button onclick="selectPlayer('${p.id}')" class="min-w-0 rounded-xl border py-1.5 px-1 flex flex-col items-center leading-tight transition ${warn ? (active ? 'bg-rose-600 text-white border-rose-300 shadow-lg ring-2 ring-rose-300/60' : 'bg-rose-950/70 border-rose-500 text-rose-100') : (active ? 'bg-hoop-500 text-white border-hoop-500 shadow-lg' : 'bg-court-950 border-slate-800 text-slate-200')}">
+                            <span class="text-lg font-black ${active ? 'text-white' : (warn ? 'text-rose-300' : 'text-hoop-500')}">${p.number}</span>
+                            <span class="text-[10px] font-bold truncate max-w-full">${shortName}</span>
+                            <span class="text-[9px] font-mono ${active ? 'text-white/80' : 'text-slate-500'}">${pStats.points} pt${fl ? ` &middot; <span class="${warn ? (active ? 'text-white font-black' : 'text-rose-300 font-black') : 'font-bold'}">F${fl}</span>` : ''}</span>
+                        </button>
+                    `;
+                });
+            }
+            grid.innerHTML = html;
+
+            const isTeam = state.selectedPlayerId === 'team';
+            teamSlot.innerHTML = `
+                <button onclick="selectPlayer('team')" class="w-full py-2 rounded-xl border text-xs font-semibold transition ${isTeam ? 'bg-slate-700 border-slate-500 text-white' : 'bg-court-950/60 border-slate-800/80 text-slate-400'}">
+                    Squadra (generico)${isTeam ? ' &#10003;' : ''}
+                </button>
+            `;
+
+            const sel = onCourtPlayers.find(p => p.id === state.selectedPlayerId);
+            const label = sel ? `#${sel.number} ${sel.name}` : 'Squadra';
+            document.getElementById('active-player-badge').textContent = label;
+            document.getElementById('target-player-label').textContent = label;
+            const fc = countFouls(f => f.playerId === state.selectedPlayerId);
+            const foulEl = document.getElementById('quick-stat-fouls');
+            if (foulEl) foulEl.innerHTML = `Comm. ${fc.committed} &middot; Sub. ${fc.drawn}`;
+        }
+
+        function toggleScoreboardPanel() {
+            const panel = document.getElementById('scoreboard-panel');
+            const btn = document.getElementById('scoreboard-toggle');
+            if (!panel) return;
+            const open = panel.classList.toggle('hidden') === false;
+            if (btn) btn.innerHTML = open ? 'Punti tempi &#9652;' : 'Punti tempi &#9662;';
+        }
+
+        function renderRosterManagement() {
+            const listEl = document.getElementById('roster-management-list');
+            document.getElementById('roster-count-badge').textContent = state.players.length;
+            document.getElementById('roster-total-label').textContent = state.players.length;
+            document.getElementById('roster-active-lineup-label').textContent = `${state.onCourtPlayerIds.length}/5`;
+
+            if (state.players.length === 0) {
+                listEl.innerHTML = '<div class="col-span-full bg-court-950 border border-dashed border-slate-700 rounded-2xl p-6 text-center text-xs text-slate-400">Nessun giocatore inserito. Aggiungi i convocati qui sopra.</div>';
+                return;
+            }
+
+            listEl.innerHTML = state.players.map(p => {
+                const isOnCourt = state.onCourtPlayerIds.includes(p.id);
+                const isOut = isFouledOut(p.id);
+                return `
+                    <div class="rounded-xl p-2.5 flex items-center gap-2 border transition ${isOnCourt ? 'bg-emerald-950/25 border-emerald-500/50' : 'bg-court-950 border-slate-800'}">
+                        <input type="text" value="${p.number}" maxlength="3" onchange="updatePlayerField('${p.id}', 'number', this.value)"
+                            class="w-14 bg-court-900 border border-slate-700 rounded-lg px-2 py-1.5 text-center text-sm font-black text-hoop-500">
+                        <input type="text" value="${p.name}" onchange="updatePlayerField('${p.id}', 'name', this.value)"
+                            class="flex-1 min-w-0 bg-court-900 border border-slate-700 rounded-lg px-3 py-1.5 text-sm font-semibold text-white">
+                        <button onclick="togglePlayerOnCourt('${p.id}', event)"
+                            class="py-1.5 px-2.5 rounded-lg text-[11px] font-black uppercase tracking-wide shrink-0 transition ${
+                                isOut ? 'bg-rose-900/70 text-rose-200' : (isOnCourt ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 hover:bg-slate-700 text-slate-300')
+                            }">
+                            ${isOut ? 'Espulso' : (isOnCourt ? 'In Campo' : 'Panchina')}
+                        </button>
+                        <button onclick="removePlayer('${p.id}', event)" title="Elimina" class="p-1.5 text-slate-500 hover:text-rose-400 rounded-lg font-bold">&times;</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderQuickStatsAndLog() {
+            const teamStats = calcStatsForFilter(() => true);
+            const standings = calculateMatchStandings();
+
+            const scoreLabelEl = document.getElementById('header-score-label');
+            const totalPtsEl = document.getElementById('total-points-display');
+            const secLabelEl = document.getElementById('header-secondary-label');
+            const headerFgEl = document.getElementById('header-fg-pct');
+
+            if (standings.modeCfg.resetEachPeriod) {
+                scoreLabelEl.textContent = 'Punti Tempi';
+                totalPtsEl.textContent = `${standings.myMatchPoints} - ${standings.oppMatchPoints}`;
+                secLabelEl.textContent = 'Cumulato';
+                headerFgEl.textContent = standings.hasAnyOpp
+                    ? `${standings.myTotalBasketPoints} - ${standings.oppTotalBasketPoints}`
+                    : `${standings.myTotalBasketPoints} pt`;
+            } else {
+                scoreLabelEl.textContent = 'Punteggio';
+                totalPtsEl.textContent = standings.hasAnyOpp
+                    ? `${standings.myTotalBasketPoints} - ${standings.oppTotalBasketPoints}`
+                    : `${standings.myTotalBasketPoints}`;
+                secLabelEl.textContent = 'Dal Campo';
+                headerFgEl.textContent = formatPct(teamStats.fgMade, teamStats.fgAtt);
+            }
+
+            Object.keys(SHOT_TYPES).forEach(type => {
+                const el = document.getElementById(`quick-stat-${type}`);
+                if (el && teamStats[type]) {
+                    const { made, att } = teamStats[type];
+                    el.textContent = `${made}/${att} (${formatPct(made, att)})`;
+                }
+            });
+
+            document.getElementById('undo-btn').disabled = state.shots.length === 0 && state.fouls.length === 0;
+
+            const logBar = document.getElementById('action-log-bar');
+            if (state.shots.length === 0 && state.fouls.length === 0) {
+                logBar.innerHTML = '<span class="text-slate-500 italic">Nessuna azione registrata...</span>';
+            } else {
+                const items = [
+                    ...state.shots.map((s, i) => ({ kind: 'shot', s, ts: s.ts || 0, i })),
+                    ...state.fouls.map((f, i) => ({ kind: 'foul', f, ts: f.ts || 0, i: 100000 + i }))
+                ].sort((a, b) => (a.ts - b.ts) || (a.i - b.i));
+                logBar.innerHTML = items.slice(-8).reverse().map(it => {
+                    const pid = it.kind === 'shot' ? it.s.playerId : it.f.playerId;
+                    const player = state.players.find(p => p.id === pid);
+                    const who = player ? `#${player.number}` : 'SQ';
+                    if (it.kind === 'shot') {
+                        const cls = it.s.made ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300' : 'bg-rose-500/15 border-rose-500/40 text-rose-300';
+                        return `<span class="px-2 py-0.5 rounded-lg border ${cls} font-semibold shrink-0">${who} ${SHOT_TYPES[it.s.type].short} ${it.s.made ? '✓' : '✗'}</span>`;
+                    }
+                    const cls = it.f.kind === 'committed' ? 'bg-amber-500/15 border-amber-500/40 text-amber-300' : 'bg-sky-500/15 border-sky-500/40 text-sky-300';
+                    return `<span class="px-2 py-0.5 rounded-lg border ${cls} font-semibold shrink-0">${who} Fallo ${it.f.kind === 'committed' ? 'comm.' : 'sub.'}</span>`;
+                }).join('');
+            }
+        }
+
+        function renderTeamSummary() {
+            const tbody = document.getElementById('team-summary-tbody');
+            const st = calcStatsForFilter(() => true);
+            const rows = [
+                { key: 'layup_dx', label: 'Entrata a Destra', badge: 'DX' },
+                { key: 'layup_sx', label: 'Entrata a Sinistra', badge: 'SX' },
+                { key: 'two_pt', label: 'Tiro da 2 Punti', badge: '2PT' },
+                { key: 'three_pt', label: 'Tiro da 3 Punti', badge: '3PT' },
+                { key: 'free_throw', label: 'Tiri Liberi', badge: 'TL' }
+            ];
+
+            tbody.innerHTML = rows.map(r => {
+                const item = st[r.key];
+                return `
+                    <tr>
+                        <td class="py-2.5 px-3 font-semibold text-slate-200"><span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-slate-800 text-hoop-500 mr-1.5">${r.badge}</span>${r.label}</td>
+                        <td class="py-2.5 px-3 text-center font-mono text-white font-bold">${item.made}/${item.att}</td>
+                        <td class="py-2.5 px-3 text-center font-bold text-slate-300">${item.pts}</td>
+                        <td class="py-2.5 px-3 text-right font-mono font-bold text-emerald-400">${formatPct(item.made, item.att)}</td>
+                    </tr>
+                `;
+            }).join('') + `
+                <tr class="bg-court-950/70 font-bold border-t-2 border-slate-700">
+                    <td class="py-2.5 px-3 text-white">Totale Dal Campo (FG)</td>
+                    <td class="py-2.5 px-3 text-center font-mono text-white">${st.fgMade}/${st.fgAtt}</td>
+                    <td class="py-2.5 px-3 text-center text-hoop-500 font-black">${st.points - st.free_throw.pts}</td>
+                    <td class="py-2.5 px-3 text-right font-mono text-hoop-500">${formatPct(st.fgMade, st.fgAtt)}</td>
+                </tr>
+            `;
+        }
+
+        function renderLayupComparison() {
+            const st = calcStatsForFilter(() => true);
+            const dxAtt = st.layup_dx.att;
+            const sxAtt = st.layup_sx.att;
+            const total = dxAtt + sxAtt;
+
+            document.getElementById('dx-attempts-count').textContent = dxAtt;
+            document.getElementById('sx-attempts-count').textContent = sxAtt;
+            document.getElementById('total-layups-count').textContent = total;
+
+            const dxShare = total === 0 ? 50 : Math.round((dxAtt / total) * 100);
+            document.getElementById('bar-volume-dx').style.width = dxShare + '%';
+            document.getElementById('bar-volume-sx').style.width = (100 - dxShare) + '%';
+
+            document.getElementById('dx-efficiency-label').textContent = `${st.layup_dx.made}/${dxAtt} (${formatPct(st.layup_dx.made, dxAtt)})`;
+            document.getElementById('sx-efficiency-label').textContent = `${st.layup_sx.made}/${sxAtt} (${formatPct(st.layup_sx.made, sxAtt)})`;
+            document.getElementById('bar-pct-dx').style.width = dxAtt > 0 ? Math.round((st.layup_dx.made / dxAtt) * 100) + '%' : '0%';
+            document.getElementById('bar-pct-sx').style.width = sxAtt > 0 ? Math.round((st.layup_sx.made / sxAtt) * 100) + '%' : '0%';
+
+            document.getElementById('pts-from-layups').textContent = `${st.layup_dx.pts + st.layup_sx.pts} pt`;
+            document.getElementById('pts-from-jumpers').textContent = `${st.two_pt.pts + st.three_pt.pts} pt`;
+            document.getElementById('pts-from-ft').textContent = `${st.free_throw.pts} pt`;
+        }
+
+        function renderPlayersBoxscore() {
+            const tbody = document.getElementById('players-boxscore-tbody');
+            const sortedPlayers = getPlayersSortedByPoints();
+
+            let html = sortedPlayers.map(p => {
+                const st = calcStatsForFilter(s => s.playerId === p.id);
+                const pf = countFouls(f => f.playerId === p.id);
+                return `
+                    <tr class="hover:bg-slate-800/40">
+                        <td class="py-2.5 px-3 font-black text-hoop-500">#${p.number}</td>
+                        <td class="py-2.5 px-3 font-bold text-white">${p.name}</td>
+                        <td class="py-2.5 px-2 text-center font-black text-base text-white bg-court-950/40">${st.points}</td>
+                        <td class="py-2.5 px-2 text-center font-mono">${formatStatCell(st.layup_dx.made, st.layup_dx.att)}</td>
+                        <td class="py-2.5 px-2 text-center font-mono">${formatStatCell(st.layup_sx.made, st.layup_sx.att)}</td>
+                        <td class="py-2.5 px-2 text-center font-mono">${formatStatCell(st.two_pt.made, st.two_pt.att)}</td>
+                        <td class="py-2.5 px-2 text-center font-mono">${formatStatCell(st.three_pt.made, st.three_pt.att)}</td>
+                        <td class="py-2.5 px-2 text-center font-mono">${formatStatCell(st.free_throw.made, st.free_throw.att)}</td>
+                        <td class="py-2.5 px-2 text-center font-mono font-bold text-emerald-400">${st.fgMade}/${st.fgAtt} (${formatPct(st.fgMade, st.fgAtt)})</td>
+                        <td class="py-2.5 px-2 text-center font-mono font-bold text-amber-300">${pf.committed}</td>
+                        <td class="py-2.5 px-2 text-center font-mono font-bold text-sky-300">${pf.drawn}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const genericSt = calcStatsForFilter(s => s.playerId === 'team');
+            const gf = countFouls(f => f.playerId === 'team');
+            if (genericSt.fgAtt > 0 || genericSt.free_throw.att > 0 || gf.committed > 0 || gf.drawn > 0) {
+                html += `
+                    <tr class="italic bg-slate-900/50">
+                        <td class="py-2.5 px-3 text-slate-400">—</td>
+                        <td class="py-2.5 px-3 text-slate-300">Tiri Generici Squadra</td>
+                        <td class="py-2.5 px-2 text-center font-bold text-slate-200">${genericSt.points}</td>
+                        <td class="py-2.5 px-2 text-center font-mono">${formatStatCell(genericSt.layup_dx.made, genericSt.layup_dx.att)}</td>
+                        <td class="py-2.5 px-2 text-center font-mono">${formatStatCell(genericSt.layup_sx.made, genericSt.layup_sx.att)}</td>
+                        <td class="py-2.5 px-2 text-center font-mono">${formatStatCell(genericSt.two_pt.made, genericSt.two_pt.att)}</td>
+                        <td class="py-2.5 px-2 text-center font-mono">${formatStatCell(genericSt.three_pt.made, genericSt.three_pt.att)}</td>
+                        <td class="py-2.5 px-2 text-center font-mono">${formatStatCell(genericSt.free_throw.made, genericSt.free_throw.att)}</td>
+                        <td class="py-2.5 px-2 text-center font-mono text-emerald-400">${genericSt.fgMade}/${genericSt.fgAtt} (${formatPct(genericSt.fgMade, genericSt.fgAtt)})</td>
+                        <td class="py-2.5 px-2 text-center font-mono text-amber-300">${gf.committed}</td>
+                        <td class="py-2.5 px-2 text-center font-mono text-sky-300">${gf.drawn}</td>
+                    </tr>
+                `;
+            }
+
+            tbody.innerHTML = html;
+        }
+
+        // ==========================================
+        // RECAP FINE PARTITA & PDF
+        // ==========================================
+        function renderFinalRecap() {
+            const titleEl = document.getElementById('recap-match-title');
+            const metaEl = document.getElementById('recap-match-meta');
+            const scoreBoxEl = document.getElementById('recap-final-score-box');
+            const periodsContainer = document.getElementById('recap-periods-table-container');
+            const kpisEl = document.getElementById('recap-team-kpis');
+            const shotTypesTbody = document.getElementById('recap-shot-types-tbody');
+            const highlightsCol = document.getElementById('recap-highlights-column');
+            const layupAnalysisBox = document.getElementById('recap-layup-analysis-box');
+            const tbody = document.getElementById('recap-boxscore-tbody');
+            if (!titleEl || !tbody) return;
+
+            const standings = calculateMatchStandings();
+            const totStats = calcStatsForFilter(() => true);
+            const totClassic = calcClassicMetrics(totStats);
+
+            titleEl.textContent = `${state.teamName || 'Pallacanestro Montagnana'} vs ${state.opponentName || 'Ospiti'}`;
+            const formattedDate = state.matchDate
+                ? new Date(state.matchDate + 'T00:00:00').toLocaleDateString('it-IT', { day: '2-digit', month: 'long', year: 'numeric' })
+                : '';
+            const venueParts = [getVenueTypeLabel(state.venueType), state.venueGym, state.venueCity].filter(Boolean);
+            metaEl.textContent = `${formattedDate} • ${venueParts.join(' - ')} • ${standings.modeCfg.label}`;
+
+            const page2SubEl = document.getElementById('recap-page2-subtitle');
+            if (page2SubEl) {
+                page2SubEl.textContent = `${state.teamName || 'Pallacanestro Montagnana'} vs ${state.opponentName || 'Ospiti'} • ${formattedDate}`;
+            }
+
+            if (standings.modeCfg.resetEachPeriod) {
+                scoreBoxEl.innerHTML = `
+                    <span class="block text-[10px] uppercase tracking-wider text-slate-400 print-muted-text font-bold">Punti Tempi (3/2/1)</span>
+                    <span class="text-2xl sm:text-3xl font-black text-hoop-500">${standings.myMatchPoints} - ${standings.oppMatchPoints}</span>
+                    <span class="block text-xs font-bold text-slate-300 print-dark-text mt-0.5">
+                        Cumulato: ${standings.myTotalBasketPoints}${standings.hasAnyOpp ? ` - ${standings.oppTotalBasketPoints}` : ''} pt
+                    </span>
+                    ${standings.winnerLabel ? `<span class="inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-black bg-orange-500/20 text-hoop-500">${standings.winnerLabel}</span>` : ''}
+                `;
+            } else {
+                scoreBoxEl.innerHTML = `
+                    <span class="block text-[10px] uppercase tracking-wider text-slate-400 print-muted-text font-bold">Risultato Finale</span>
+                    <span class="text-2xl sm:text-3xl font-black text-hoop-500">
+                        ${standings.myTotalBasketPoints}${standings.hasAnyOpp ? ` - ${standings.oppTotalBasketPoints}` : ' PT'}
+                    </span>
+                    ${standings.winnerLabel ? `<span class="inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-black bg-orange-500/20 text-hoop-500">${standings.winnerLabel}</span>` : ''}
+                `;
+            }
+
+            const headersHtml = standings.periodDetails.map(pd => `<th class="py-1.5 px-2 text-center">${pd.period}°T</th>`).join('');
+            const myRowHtml = standings.periodDetails.map(pd => `<td class="py-1.5 px-2 text-center font-bold text-white print-dark-text">${pd.myPts}</td>`).join('');
+            const oppRowHtml = standings.periodDetails.map(pd => `<td class="py-1.5 px-2 text-center text-slate-300 print-dark-text">${pd.hasOppScore ? pd.oppPts : '—'}</td>`).join('');
+            const miniRowHtml = standings.modeCfg.resetEachPeriod
+                ? `<tr class="bg-court-950/40">
+                    <td class="py-1.5 px-2 font-bold text-hoop-500">Punti Tempo (3/2/1)</td>
+                    ${standings.periodDetails.map(pd => `<td class="py-1.5 px-2 text-center font-black text-hoop-500">${pd.hasOppScore ? `${pd.myPeriodResultPts}-${pd.oppPeriodResultPts}` : '—'}</td>`).join('')}
+                    <td class="py-1.5 px-2 text-center font-black text-hoop-500">${standings.myMatchPoints}-${standings.oppMatchPoints}</td>
+                   </tr>`
+                : '';
+
+            periodsContainer.innerHTML = `
+                <table class="w-full text-left border-collapse border border-slate-800 rounded-xl overflow-hidden text-xs">
+                    <thead>
+                        <tr class="bg-court-950/70 text-slate-400 uppercase text-[10px]">
+                            <th class="py-1.5 px-2.5">Squadra</th>
+                            ${headersHtml}
+                            <th class="py-1.5 px-2.5 text-center font-black text-hoop-500">Cumulato</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-800">
+                        <tr>
+                            <td class="py-1.5 px-2.5 font-bold text-white print-dark-text">${state.teamName || 'Noi'}</td>
+                            ${myRowHtml}
+                            <td class="py-1.5 px-2.5 text-center font-black text-hoop-500">${standings.myTotalBasketPoints}</td>
+                        </tr>
+                        <tr>
+                            <td class="py-1.5 px-2.5 font-semibold text-slate-300 print-dark-text">${state.opponentName || 'Ospiti'}</td>
+                            ${oppRowHtml}
+                            <td class="py-1.5 px-2.5 text-center font-bold text-slate-300 print-dark-text">${standings.hasAnyOpp ? standings.oppTotalBasketPoints : '—'}</td>
+                        </tr>
+                        ${miniRowHtml}
+                    </tbody>
+                </table>
+            `;
+
+            const kpiCards = [
+                { label: 'Punti', val: `${totStats.points}`, sub: `${totStats.fgMade + totStats.free_throw.made} canestri` },
+                { label: 'Dal Campo (FG)', val: `${totClassic.fgMade}/${totClassic.fgAtt}`, sub: formatPct(totClassic.fgMade, totClassic.fgAtt) },
+                { label: 'Tiri 2PT', val: `${totClassic.twoMade}/${totClassic.twoAtt}`, sub: formatPct(totClassic.twoMade, totClassic.twoAtt) },
+                { label: 'Tiri 3PT', val: `${totClassic.threeMade}/${totClassic.threeAtt}`, sub: formatPct(totClassic.threeMade, totClassic.threeAtt) },
+                { label: 'Tiri Liberi', val: `${totClassic.ftMade}/${totClassic.ftAtt}`, sub: formatPct(totClassic.ftMade, totClassic.ftAtt) },
+                { label: 'eFG% / TS%', val: `${totClassic.efgPct}`, sub: `TS% ${totClassic.tsPct}` }
+            ];
+            kpisEl.innerHTML = kpiCards.map(c => `
+                <div class="print-light-card bg-court-950 border border-slate-800 rounded-xl p-2.5">
+                    <span class="block text-[9px] uppercase tracking-wider text-slate-400 print-muted-text font-bold">${c.label}</span>
+                    <span class="block text-lg font-black text-white print-dark-text mt-0.5">${c.val}</span>
+                    <span class="block text-[11px] font-semibold text-hoop-500">${c.sub}</span>
+                </div>
+            `).join('');
+
+            shotTypesTbody.innerHTML = Object.keys(SHOT_TYPES).map(k => {
+                const it = totStats[k];
+                return `
+                    <tr>
+                        <td class="py-1.5 px-2 font-semibold text-slate-200 print-dark-text">${SHOT_TYPES[k].label}</td>
+                        <td class="py-1.5 px-2 text-center font-mono">${it.made}/${it.att}</td>
+                        <td class="py-1.5 px-2 text-center font-bold">${it.pts}</td>
+                        <td class="py-1.5 px-2 text-right font-mono font-bold text-hoop-500">${formatPct(it.made, it.att)}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const sortedPlayers = getPlayersSortedByPoints();
+            const topP = sortedPlayers[0];
+            const topSt = topP ? calcStatsForFilter(s => s.playerId === topP.id) : null;
+            const mvpHtml = (topP && topSt && (topSt.fgAtt > 0 || topSt.free_throw.att > 0))
+                ? `<div class="font-black text-base text-white print-dark-text">#${topP.number} ${topP.name} — <span class="text-hoop-500">${topSt.points} PT</span></div>
+                   <p class="text-[11px] text-slate-400 print-muted-text">Dal campo: ${topSt.fgMade}/${topSt.fgAtt} (${formatPct(topSt.fgMade, topSt.fgAtt)}) • Liberi: ${topSt.free_throw.made}/${topSt.free_throw.att}</p>`
+                : `<div class="text-xs text-slate-400 print-muted-text">Nessun tiro individuale registrato</div>`;
+
+            highlightsCol.innerHTML = `
+                <div class="print-light-card bg-court-950 border border-slate-800 rounded-xl p-3">
+                    <span class="block text-[10px] font-extrabold uppercase tracking-wider text-hoop-500 mb-1">Top Scorer (Miglior Realizzatore)</span>
+                    ${mvpHtml}
+                </div>
+                <div class="print-light-card bg-court-950 border border-slate-800 rounded-xl p-3">
+                    <span class="block text-[10px] font-extrabold uppercase tracking-wider text-hoop-500 mb-1.5">Distribuzione Punti per Tipologia</span>
+                    <div class="grid grid-cols-3 gap-2 text-center text-xs font-bold text-white print-dark-text">
+                        <div class="bg-slate-900/80 border border-slate-800 rounded-lg p-2">
+                            <span class="block text-[9px] text-slate-400">Da Entrate</span>
+                            <span class="text-sm font-black text-sky-400">${totStats.layup_dx.pts + totStats.layup_sx.pts} pt</span>
+                        </div>
+                        <div class="bg-slate-900/80 border border-slate-800 rounded-lg p-2">
+                            <span class="block text-[9px] text-slate-400">Da Tiri 2/3</span>
+                            <span class="text-sm font-black text-emerald-400">${totStats.two_pt.pts + totStats.three_pt.pts} pt</span>
+                        </div>
+                        <div class="bg-slate-900/80 border border-slate-800 rounded-lg p-2">
+                            <span class="block text-[9px] text-slate-400">Da Liberi</span>
+                            <span class="text-sm font-black text-amber-400">${totStats.free_throw.pts} pt</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            if (layupAnalysisBox) {
+                const dxAtt = totStats.layup_dx.att;
+                const sxAtt = totStats.layup_sx.att;
+                const totLayups = dxAtt + sxAtt;
+                const dxShare = totLayups === 0 ? 50 : Math.round((dxAtt / totLayups) * 100);
+                const sxShare = 100 - dxShare;
+                const dxPctNum = dxAtt > 0 ? Math.round((totStats.layup_dx.made / dxAtt) * 100) : 0;
+                const sxPctNum = sxAtt > 0 ? Math.round((totStats.layup_sx.made / sxAtt) * 100) : 0;
+
+                layupAnalysisBox.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-hoop-500">Focus Penetrazioni: Destra vs Sinistra</span>
+                        <span class="text-[11px] text-slate-400">Volume Totale: <strong class="text-white">${totLayups} tentativi</strong> (${totStats.layup_dx.pts + totStats.layup_sx.pts} pt)</span>
+                    </div>
+                    <div class="mb-3">
+                        <div class="flex justify-between text-xs font-bold mb-1">
+                            <span class="text-sky-400">Entrate DX: ${dxAtt} (${totLayups > 0 ? dxShare : 0}%)</span>
+                            <span class="text-amber-400">Entrate SX: ${sxAtt} (${totLayups > 0 ? sxShare : 0}%)</span>
+                        </div>
+                        <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden flex">
+                            <div class="bg-sky-500 h-full" style="width: ${dxShare}%"></div>
+                            <div class="bg-amber-500 h-full" style="width: ${sxShare}%"></div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <div class="flex justify-between text-xs font-semibold mb-1">
+                                <span class="text-slate-300">Precisione Entrata DX</span>
+                                <span class="font-mono text-sky-400 font-bold">${totStats.layup_dx.made}/${dxAtt} (${dxPctNum}%)</span>
+                            </div>
+                            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                                <div class="bg-emerald-500 h-full rounded-full" style="width: ${dxPctNum}%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs font-semibold mb-1">
+                                <span class="text-slate-300">Precisione Entrata SX</span>
+                                <span class="font-mono text-amber-400 font-bold">${totStats.layup_sx.made}/${sxAtt} (${sxPctNum}%)</span>
+                            </div>
+                            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                                <div class="bg-emerald-500 h-full rounded-full" style="width: ${sxPctNum}%"></div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            let rowsHtml = sortedPlayers.map(p => {
+                const st = calcStatsForFilter(s => s.playerId === p.id);
+                const cm = calcClassicMetrics(st);
+                const rf = countFouls(f => f.playerId === p.id);
+                return `
+                    <tr>
+                        <td class="py-2 px-2 font-black text-hoop-500">#${p.number}</td>
+                        <td class="py-2 px-2 font-bold text-white print-dark-text">${p.name}</td>
+                        <td class="py-2 px-1.5 text-center font-black text-white print-dark-text">${st.points}</td>
+                        <td class="py-2 px-1.5 text-center font-mono">${cm.twoMade}/${cm.twoAtt}</td>
+                        <td class="py-2 px-1.5 text-center font-mono">${cm.threeMade}/${cm.threeAtt}</td>
+                        <td class="py-2 px-1.5 text-center font-mono font-semibold">${cm.fgMade}/${cm.fgAtt}</td>
+                        <td class="py-2 px-1.5 text-center font-mono font-bold">${formatPct(cm.fgMade, cm.fgAtt)}</td>
+                        <td class="py-2 px-1.5 text-center font-mono">${cm.ftMade}/${cm.ftAtt}</td>
+                        <td class="py-2 px-1.5 text-center font-mono">${formatPct(cm.ftMade, cm.ftAtt)}</td>
+                        <td class="py-2 px-1.5 text-center font-mono">${st.layup_dx.made}/${st.layup_dx.att}</td>
+                        <td class="py-2 px-1.5 text-center font-mono">${st.layup_sx.made}/${st.layup_sx.att}</td>
+                        <td class="py-2 px-1.5 text-center font-mono">${cm.efgPct}</td>
+                        <td class="py-2 px-1.5 text-center font-mono text-amber-300">${rf.committed}</td>
+                        <td class="py-2 px-1.5 text-center font-mono text-sky-300">${rf.drawn}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const genericSt = calcStatsForFilter(s => s.playerId === 'team');
+            const grf = countFouls(f => f.playerId === 'team');
+            const totFouls = countFouls(() => true);
+            if (genericSt.fgAtt > 0 || genericSt.free_throw.att > 0 || grf.committed > 0 || grf.drawn > 0) {
+                const gCm = calcClassicMetrics(genericSt);
+                rowsHtml += `
+                    <tr class="italic">
+                        <td class="py-2 px-2">—</td>
+                        <td class="py-2 px-2">Tiri Generici Squadra</td>
+                        <td class="py-2 px-1.5 text-center font-bold">${genericSt.points}</td>
+                        <td class="py-2 px-1.5 text-center font-mono">${gCm.twoMade}/${gCm.twoAtt}</td>
+                        <td class="py-2 px-1.5 text-center font-mono">${gCm.threeMade}/${gCm.threeAtt}</td>
+                        <td class="py-2 px-1.5 text-center font-mono">${gCm.fgMade}/${gCm.fgAtt}</td>
+                        <td class="py-2 px-1.5 text-center font-mono">${formatPct(gCm.fgMade, gCm.fgAtt)}</td>
+                        <td class="py-2 px-1.5 text-center font-mono">${gCm.ftMade}/${gCm.ftAtt}</td>
+                        <td class="py-2 px-1.5 text-center font-mono">${formatPct(gCm.ftMade, gCm.ftAtt)}</td>
+                        <td class="py-2 px-1.5 text-center font-mono">${genericSt.layup_dx.made}/${genericSt.layup_dx.att}</td>
+                        <td class="py-2 px-1.5 text-center font-mono">${genericSt.layup_sx.made}/${genericSt.layup_sx.att}</td>
+                        <td class="py-2 px-1.5 text-center font-mono">${gCm.efgPct}</td>
+                        <td class="py-2 px-1.5 text-center font-mono">${grf.committed}</td>
+                        <td class="py-2 px-1.5 text-center font-mono">${grf.drawn}</td>
+                    </tr>
+                `;
+            }
+
+            rowsHtml += `
+                <tr class="tot-row bg-court-950/80 font-black border-t-2 border-slate-700">
+                    <td class="py-2.5 px-2 text-hoop-500">TOT</td>
+                    <td class="py-2.5 px-2 text-white print-dark-text">TOTALE SQUADRA</td>
+                    <td class="py-2.5 px-1.5 text-center text-hoop-500">${totStats.points}</td>
+                    <td class="py-2.5 px-1.5 text-center font-mono">${totClassic.twoMade}/${totClassic.twoAtt}</td>
+                    <td class="py-2.5 px-1.5 text-center font-mono">${totClassic.threeMade}/${totClassic.threeAtt}</td>
+                    <td class="py-2.5 px-1.5 text-center font-mono">${totClassic.fgMade}/${totClassic.fgAtt}</td>
+                    <td class="py-2.5 px-1.5 text-center font-mono">${formatPct(totClassic.fgMade, totClassic.fgAtt)}</td>
+                    <td class="py-2.5 px-1.5 text-center font-mono">${totClassic.ftMade}/${totClassic.ftAtt}</td>
+                    <td class="py-2.5 px-1.5 text-center font-mono">${formatPct(totClassic.ftMade, totClassic.ftAtt)}</td>
+                    <td class="py-2.5 px-1.5 text-center font-mono">${totStats.layup_dx.made}/${totStats.layup_dx.att}</td>
+                    <td class="py-2.5 px-1.5 text-center font-mono">${totStats.layup_sx.made}/${totStats.layup_sx.att}</td>
+                    <td class="py-2.5 px-1.5 text-center font-mono text-hoop-500">${totClassic.efgPct}</td>
+                    <td class="py-2.5 px-1.5 text-center font-mono text-amber-300">${totFouls.committed}</td>
+                    <td class="py-2.5 px-1.5 text-center font-mono text-sky-300">${totFouls.drawn}</td>
+                </tr>
+            `;
+
+            tbody.innerHTML = rowsHtml;
+        }
+
+        function openRecapAndPrint() {
+            switchTab('recap');
+            setTimeout(() => downloadRecapPDF(), 150);
+        }
+
+        // Blocchi del referto, nell'ordine in cui vanno nel PDF. Ognuno resta intero: mai tagliato tra due pagine.
+        function collectPdfBlocks() {
+            const q = id => document.getElementById(id);
+            const list = [];
+            const push = el => { if (el && el.offsetHeight > 0) list.push(el); };
+
+            push(document.querySelector('#recap-page-one .pdf-header-box'));
+
+            const per = q('recap-periods-table-container');
+            push(per && per.parentElement);
+
+            const kpi = q('recap-team-kpis');
+            push(kpi && kpi.parentElement);
+
+            const mid = q('recap-mid-stack');
+            if (mid) {
+                Array.from(mid.children).forEach(ch => {
+                    if (ch.id === 'recap-highlights-column') Array.from(ch.children).forEach(push);
+                    else push(ch);
+                });
+            }
+
+            push(q('recap-layup-analysis-box'));
+
+            const tb = q('recap-boxscore-tbody');
+            const table = tb && tb.closest('table');
+            push(table && table.parentElement && table.parentElement.parentElement);
+
+            push(q('recap-photo-container'));
+            return list;
+        }
+
+        async function downloadRecapPDF() {
+            renderFinalRecap();
+            const btn = document.getElementById('btn-download-pdf');
+            const safeTeam = (state.teamName || 'Montagnana').trim().replace(/\s+/g, '_');
+            const safeOpp = (state.opponentName || 'Ospiti').trim().replace(/\s+/g, '_');
+            const filename = `Recap_${safeTeam}_vs_${safeOpp}_${state.matchDate || ''}.pdf`;
+            lastGeneratedPdfFilename = filename;
+
+            if (btn) btn.textContent = 'Generazione PDF...';
+            document.body.classList.add('pdf-export-mode');
+
+            try {
+                const jsPDFCtor = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
+                if (typeof window.html2canvas === 'undefined' || !jsPDFCtor) {
+                    throw new Error('Librerie PDF non caricate');
+                }
+                if (document.fonts && document.fonts.ready) await document.fonts.ready;
+                await new Promise(r => setTimeout(r, 80));
+
+                const sheet = document.getElementById('recap-printable-sheet');
+                const blocks = collectPdfBlocks();
+                if (!sheet || !blocks.length) throw new Error('Nessun contenuto da esportare');
+
+                const pdf = new jsPDFCtor({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+                const pageW = pdf.internal.pageSize.getWidth();
+                const pageH = pdf.internal.pageSize.getHeight();
+                const margin = 8;
+                const footerH = 7;
+                const gap = 3;
+                const contentW = pageW - margin * 2;
+                const maxY = pageH - margin - footerH;
+                const maxH = maxY - margin;
+                const mmPerPx = contentW / sheet.clientWidth;
+
+                const paintPage = () => {
+                    pdf.setFillColor(15, 23, 42);
+                    pdf.rect(0, 0, pageW, pageH, 'F');
+                };
+                paintPage();
+                let y = margin;
+                let first = true;
+
+                for (const el of blocks) {
+                    const canvas = await window.html2canvas(el, {
+                        scale: 2,
+                        useCORS: true,
+                        backgroundColor: '#0f172a',
+                        scrollX: 0,
+                        scrollY: -window.scrollY,
+                        logging: false
+                    });
+                    let w = el.offsetWidth * mmPerPx;
+                    let h = el.offsetHeight * mmPerPx;
+                    if (h > maxH) {            // blocco più alto di una pagina: lo riduco
+                        w = w * (maxH / h);
+                        h = maxH;
+                    }
+                    if (!first && y + h > maxY) {   // non ci sta: nuova pagina
+                        pdf.addPage('a4', 'portrait');
+                        paintPage();
+                        y = margin;
+                    }
+                    pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', margin, y, w, h);
+                    y += h + gap;
+                    first = false;
+                }
+
+                const total = pdf.getNumberOfPages();
+                for (let i = 1; i <= total; i++) {
+                    pdf.setPage(i);
+                    pdf.setFontSize(8);
+                    pdf.setTextColor(100, 116, 139);
+                    pdf.text(`BasketStats Pro - ${state.teamName || 'Pallacanestro Montagnana'}`, margin, pageH - margin + 1);
+                    pdf.text(`Pagina ${i} di ${total}`, pageW - margin, pageH - margin + 1, { align: 'right' });
+                }
+
+                const pdfBlob = pdf.output('blob');
+                lastGeneratedPdfBlob = pdfBlob;
+                lastGeneratedPdfFile = null;
+                try { lastGeneratedPdfFile = new File([pdfBlob], filename, { type: 'application/pdf' }); } catch (e) { /* File non disponibile */ }
+                const canShareFile = !!(lastGeneratedPdfFile && navigator.share && navigator.canShare && navigator.canShare({ files: [lastGeneratedPdfFile] }));
+
+                // Link di tipo data: (non blob:) così il PDF si scarica anche dentro i visualizzatori delle app
+                const dataUri = pdf.output('datauristring').replace('filename=generated.pdf', 'filename=' + encodeURIComponent(filename));
+                lastGeneratedPdfUrl = dataUri;
+                const banner = document.getElementById('pdf-ready-banner');
+                const directLink = document.getElementById('pdf-direct-link');
+                const shareBtn = document.getElementById('pdf-share-btn');
+                if (banner && directLink) {
+                    directLink.href = dataUri;
+                    directLink.download = filename;
+                    directLink.classList.remove('hidden');
+                    banner.classList.remove('hidden');
+                }
+                if (shareBtn) shareBtn.classList.toggle('hidden', !canShareFile);
+
+                const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+                if (canShareFile && isIOS) {
+                    // Su iPhone si passa dal tasto Condividi (il salvataggio diretto può essere bloccato)
+                    showToast('PDF pronto: tocca Condividi e poi "Salva su File"', 'success');
+                } else {
+                    if (!isIOS) {
+                        try {
+                            const dl = document.createElement('a');
+                            dl.href = dataUri; dl.download = filename;
+                            document.body.appendChild(dl); dl.click(); document.body.removeChild(dl);
+                        } catch (e) { console.error('Salvataggio diretto non riuscito', e); }
+                    }
+                    showToast(`PDF di ${total} ${total === 1 ? 'pagina pronto' : 'pagine pronto'}: tocca Apri / Salva PDF`, 'success');
+                }
+            } catch (err) {
+                console.error('Errore PDF:', err);
+                showToast('Generazione PDF non riuscita, uso la stampa del browser', 'warning');
+                window.print();
+            } finally {
+                document.body.classList.remove('pdf-export-mode');
+                if (btn) btn.textContent = 'Scarica / Stampa PDF';
+            }
+        }
+
+        async function shareGeneratedPDF() {
+            if (!lastGeneratedPdfBlob) { showToast('Genera prima il PDF', 'warning'); return; }
+            // Nessun "await" prima di share(): iOS vuole che parta subito dal tocco
+            try {
+                const file = lastGeneratedPdfFile;
+                if (file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+                    await navigator.share({ files: [file], title: lastGeneratedPdfFilename });
+                    return;
+                }
+            } catch (e) {
+                if (e && e.name === 'AbortError') return;   // chiuso dall'utente
+                console.error('Errore condivisione:', e);
+            }
+
+            // Condivisione non disponibile in questo visualizzatore: provo il download, poi l'apertura
+            try {
+                const a = document.createElement('a');
+                a.href = lastGeneratedPdfUrl;
+                a.download = lastGeneratedPdfFilename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                showToast('Condivisione non disponibile qui: provo a scaricare il PDF. Se non succede nulla, apri la pagina in Safari', 'warning');
+            } catch (e) {
+                showToast('Questo visualizzatore blocca il salvataggio: apri la pagina in Safari', 'error');
+            }
+        }
+
+        function copyRecapText() {
+            const standings = calculateMatchStandings();
+            const tot = calcStatsForFilter(() => true);
+            const lines = [
+                `${state.teamName} vs ${state.opponentName} (${state.matchDate})`,
+                `Punti Totali: ${tot.points} | Dal campo: ${tot.fgMade}/${tot.fgAtt} (${formatPct(tot.fgMade, tot.fgAtt)})`,
+                ...getPlayersSortedByPoints().map(p => {
+                    const st = calcStatsForFilter(s => s.playerId === p.id);
+                    return `#${p.number} ${p.name}: ${st.points} PT (FG ${st.fgMade}/${st.fgAtt}, TL ${st.free_throw.made}/${st.free_throw.att}, falli fatti ${countFouls(f => f.playerId === p.id).committed}, subiti ${countFouls(f => f.playerId === p.id).drawn})`;
+                })
+            ];
+            const ta = document.createElement('textarea');
+            ta.value = lines.join('\n');
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('Riepilogo copiato negli appunti!', 'success');
+        }
+
+        // ==========================================
+        // CSV & TOAST
+        // ==========================================
+        function exportToCSV() {
+            const sep = ';';
+            const standings = calculateMatchStandings();
+            const tot = calcStatsForFilter(() => true);
+            const lines = [
+                `PARTITA${sep}${state.teamName} vs ${state.opponentName}`,
+                `DATA${sep}${state.matchDate}`,
+                `REGOLAMENTO${sep}${standings.modeCfg.label}`,
+                `CUMULATO${sep}${standings.myTotalBasketPoints} - ${standings.oppTotalBasketPoints}`,
+                '',
+                `Numero${sep}Giocatore${sep}Punti${sep}Entrata DX${sep}Entrata SX${sep}Tiro 2PT${sep}Tiro 3PT${sep}Tiri Liberi${sep}Dal Campo %${sep}Falli Fatti${sep}Falli Subiti`
+            ];
+
+            getPlayersSortedByPoints().forEach(p => {
+                const st = calcStatsForFilter(s => s.playerId === p.id);
+                lines.push([
+                    p.number, p.name, st.points,
+                    `${st.layup_dx.made}/${st.layup_dx.att}`,
+                    `${st.layup_sx.made}/${st.layup_sx.att}`,
+                    `${st.two_pt.made}/${st.two_pt.att}`,
+                    `${st.three_pt.made}/${st.three_pt.att}`,
+                    `${st.free_throw.made}/${st.free_throw.att}`,
+                    formatPct(st.fgMade, st.fgAtt),
+                    countFouls(f => f.playerId === p.id).committed,
+                    countFouls(f => f.playerId === p.id).drawn
+                ].join(sep));
+            });
+
+            lines.push([
+                'TOT', 'TOTALE SQUADRA', tot.points,
+                `${tot.layup_dx.made}/${tot.layup_dx.att}`,
+                `${tot.layup_sx.made}/${tot.layup_sx.att}`,
+                `${tot.two_pt.made}/${tot.two_pt.att}`,
+                `${tot.three_pt.made}/${tot.three_pt.att}`,
+                `${tot.free_throw.made}/${tot.free_throw.att}`,
+                formatPct(tot.fgMade, tot.fgAtt),
+                countFouls(() => true).committed,
+                countFouls(() => true).drawn
+            ].join(sep));
+
+            const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Statistiche_${(state.teamName || 'Squadra').replace(/\s+/g, '_')}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('CSV esportato!', 'success');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const colors = {
+                success: 'bg-emerald-950/95 border-emerald-500/60 text-emerald-200',
+                error: 'bg-rose-950/95 border-rose-500/60 text-rose-200',
+                warning: 'bg-amber-950/95 border-amber-500/60 text-amber-200',
+                info: 'bg-slate-900/95 border-slate-600 text-slate-200'
+            };
+            const toast = document.createElement('div');
+            toast.className = `px-4 py-2 rounded-xl border shadow-xl text-xs font-semibold ${colors[type] || colors.info}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 250);
+            }, 2000);
+        }
+
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
