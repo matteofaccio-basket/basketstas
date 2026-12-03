@@ -185,7 +185,7 @@
     <div id="archive-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-start justify-center p-3 overflow-y-auto">
         <div class="bg-court-900 border border-slate-700 rounded-2xl max-w-lg w-full p-4 shadow-2xl my-4">
             <div class="flex items-center justify-between gap-2 mb-3">
-                <h3 class="text-lg font-extrabold text-white">Archivio &amp; Backup <span class="text-[10px] font-semibold text-slate-500">v2</span></h3>
+                <h3 class="text-lg font-extrabold text-white">Archivio &amp; Backup <span class="text-[10px] font-semibold text-slate-500">v4</span></h3>
                 <button onclick="closeArchiveModal()" class="py-1.5 px-3 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-bold">Chiudi</button>
             </div>
             <div id="archive-modal-body" class="space-y-4"></div>
@@ -486,6 +486,7 @@
                         &#8646; Cambi &middot; Panchina (<span id="bench-count-label">0</span>)
                     </button>
                 </div>
+                <div id="not-entered-line" class="hidden mt-1.5 text-[11px] text-amber-300 leading-snug"></div>
             </section>
 
             <!-- Cosa fa: 5 righe, ognuna con FATTO / NO -->
@@ -494,6 +495,10 @@
                     <div class="text-xs font-bold uppercase tracking-wide text-slate-400 min-w-0 truncate">
                         Tiro di <span id="target-player-label" class="text-white underline decoration-hoop-500 decoration-2 underline-offset-4">Squadra</span>
                     </div>
+                    <button id="foul-arm-btn" onclick="toggleFoulOnShot()"
+                        class="shrink-0 py-1.5 px-2.5 border rounded-lg text-xs font-bold transition bg-sky-500/10 border-sky-500/40 text-sky-300">
+                        + Fallo subito
+                    </button>
                     <button id="undo-btn" onclick="undoLastAction()" disabled
                         class="shrink-0 py-1.5 px-2.5 bg-amber-500/15 hover:bg-amber-500/25 disabled:opacity-40 disabled:pointer-events-none border border-amber-500/40 text-amber-300 rounded-lg text-xs font-bold">
                         &#8630; Annulla
@@ -543,7 +548,8 @@
                     <div class="flex items-center gap-1.5 bg-amber-500/5 border border-amber-500/30 rounded-xl p-1.5">
                         <div class="flex-1 min-w-0 pl-1.5">
                             <div class="font-extrabold text-white text-sm leading-tight">Falli</div>
-                            <span id="quick-stat-fouls" class="text-[10px] font-mono font-bold text-slate-400">Comm. 0 &middot; Sub. 0</span>
+                            <span id="quick-stat-fouls" class="block text-[10px] font-mono font-bold text-slate-400">Comm. 0 &middot; Sub. 0</span>
+                            <span id="quick-stat-team-fouls" class="block text-[10px] font-mono font-bold text-slate-400">Squadra 1&deg;T: 0</span>
                         </div>
                         <button onclick="recordFoul('committed')" class="w-[88px] h-11 bg-amber-600 hover:bg-amber-500 active:scale-[0.96] text-white font-black rounded-lg text-xs transition">COMMESSO</button>
                         <button onclick="recordFoul('drawn')" class="w-[88px] h-11 bg-sky-600 hover:bg-sky-500 active:scale-[0.96] text-white font-black rounded-lg text-xs transition">SUBITO</button>
@@ -748,6 +754,7 @@
                                         <th class="py-1.5 px-2">Tipo</th>
                                         <th class="py-1.5 px-2 text-center">F/T</th>
                                         <th class="py-1.5 px-2 text-center">PT</th>
+                                        <th class="py-1.5 px-2 text-center text-sky-300">Con F.S.</th>
                                         <th class="py-1.5 px-2 text-right">%</th>
                                     </tr>
                                 </thead>
@@ -875,7 +882,8 @@
             opponentScores: {},
             shots: [],
             fouls: [],
-            archiveId: null
+            archiveId: null,
+            played: {}
         };
 
         let lastGeneratedPdfBlob = null;
@@ -978,7 +986,8 @@
                         onCourtPlayerIds: loadedOnCourt,
                         shots: Array.isArray(parsed.shots) ? parsed.shots.map(s => ({ ...s, period: s.period || 1 })) : [],
                         fouls: Array.isArray(parsed.fouls) ? parsed.fouls.filter(f => f && (f.kind === 'committed' || f.kind === 'drawn')).map(f => ({ ...f, period: f.period || 1 })) : [],
-                        archiveId: typeof parsed.archiveId === 'string' ? parsed.archiveId : null
+                        archiveId: typeof parsed.archiveId === 'string' ? parsed.archiveId : null,
+                        played: (parsed.played && typeof parsed.played === 'object' && !Array.isArray(parsed.played)) ? parsed.played : {}
                     };
                     const maxP = RULE_MODES[state.ruleMode].periods;
                     if (state.currentPeriod > maxP) state.currentPeriod = maxP;
@@ -1388,6 +1397,12 @@
                 hintEl.classList.add('hidden');
             }
 
+            const playedTag = (id) => {
+                const pr = playedPeriods(id);
+                return pr.length
+                    ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[10px] font-bold">${pr.map(n => n + '°T').join(' ')}</span>`
+                    : `<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold">Mai entrato</span>`;
+            };
             const foulTag = (id) => {
                 const n = playerFouls(id);
                 if (n >= FOUL_OUT_LIMIT) return '<span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-black">ESPULSO</span>';
@@ -1433,7 +1448,7 @@
                         <div class="flex items-center gap-2 min-w-0">
                             <span class="px-1.5 py-0.5 rounded ${warn ? 'bg-rose-500/30 text-rose-200' : 'bg-slate-800 text-slate-300'} font-black text-xs">#${p.number}</span>
                             <span class="font-semibold text-xs sm:text-sm ${warn ? 'text-rose-100' : 'text-slate-200'} truncate">${p.name}</span>
-                            ${foulTag(p.id)}
+                            ${playedTag(p.id)}${foulTag(p.id)}
                         </div>
                         <span class="text-[10px] font-extrabold uppercase text-slate-400 group-hover:text-emerald-300 shrink-0">&larr; Entra</span>
                     </button>
@@ -1456,6 +1471,7 @@
             state.selectedPlayerId = 'team';
             state.shots.forEach(s => { s.playerId = 'team'; });
             state.fouls.forEach(f => { f.playerId = 'team'; });
+            state.played = {};
             saveState();
             renderAll();
             showToast('Formazione svuotata', 'warning');
@@ -1467,6 +1483,7 @@
             state.onCourtPlayerIds = state.onCourtPlayerIds.filter(id => id !== playerId);
             state.shots.forEach(s => { if (s.playerId === playerId) s.playerId = 'team'; });
             state.fouls.forEach(f => { if (f.playerId === playerId) f.playerId = 'team'; });
+            if (state.played) delete state.played[playerId];
             if (state.selectedPlayerId === playerId) state.selectedPlayerId = state.onCourtPlayerIds[0] || 'team';
             saveState();
             renderAll();
@@ -1533,6 +1550,22 @@
         // ==========================================
         // REGISTRAZIONE TIRI & RESET
         // ==========================================
+        // "+ Fallo subito": vale per il prossimo tiro (non per i tiri liberi) e poi si spegne
+        let armedFoulOnShot = false;
+
+        function updateFoulArmButton() {
+            const btn = document.getElementById('foul-arm-btn');
+            if (!btn) return;
+            btn.className = 'shrink-0 py-1.5 px-2.5 border rounded-lg text-xs font-bold transition ' +
+                (armedFoulOnShot ? 'bg-sky-500 border-sky-300 text-white ring-2 ring-sky-300/50' : 'bg-sky-500/10 border-sky-500/40 text-sky-300');
+            btn.innerHTML = armedFoulOnShot ? '&#10003; + Fallo subito' : '+ Fallo subito';
+        }
+
+        function toggleFoulOnShot() {
+            armedFoulOnShot = !armedFoulOnShot;
+            updateFoulArmButton();
+        }
+
         function recordShot(type, made) {
             if (!SHOT_TYPES[type]) return;
             const shot = {
@@ -1543,13 +1576,26 @@
                 period: state.currentPeriod || 1,
                 ts: Date.now()
             };
+            const withFoul = armedFoulOnShot && type !== 'free_throw';
+            if (withFoul) shot.foulDrawn = true;
             state.shots.push(shot);
+            if (withFoul) {
+                state.fouls.push({
+                    id: 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                    playerId: shot.playerId,
+                    kind: 'drawn',
+                    period: shot.period,
+                    ts: shot.ts,
+                    linkedShotId: shot.id
+                });
+                armedFoulOnShot = false;
+            }
             saveState();
             renderAll();
 
             const player = state.players.find(p => p.id === shot.playerId);
             const actor = player ? `#${player.number} ${player.name}` : 'Squadra';
-            showToast(`${actor}: ${SHOT_TYPES[type].short} ${made ? `(+${SHOT_TYPES[type].points} PT)` : '(Sbagliato)'}`, made ? 'success' : 'error');
+            showToast(`${actor}: ${SHOT_TYPES[type].short} ${made ? `(+${SHOT_TYPES[type].points} PT)` : '(Sbagliato)'}${withFoul ? ' + fallo subito' : ''}`, made ? 'success' : 'error');
         }
 
         function countFouls(filterFn) {
@@ -1559,6 +1605,35 @@
                 if (f.kind === 'committed') committed++; else drawn++;
             });
             return { committed, drawn };
+        }
+
+        // Falli commessi dalla squadra (giocatori + generico) in un tempo
+        function teamFoulsInPeriod(periodNum) {
+            return state.fouls.filter(f => f.kind === 'committed' && (f.period || 1) === periodNum).length;
+        }
+
+        // Segna in quali tempi ogni giocatore è stato in campo (conta dalla prima azione registrata)
+        function markPlayed() {
+            if (state.activeTab !== 'court') return;
+            if (state.shots.length === 0 && state.fouls.length === 0) return;
+            if (!state.played || typeof state.played !== 'object') state.played = {};
+            const per = state.currentPeriod || 1;
+            let changed = false;
+            state.onCourtPlayerIds.forEach(id => {
+                const arr = state.played[id] || (state.played[id] = []);
+                if (!arr.includes(per)) { arr.push(per); arr.sort((a, b) => a - b); changed = true; }
+            });
+            if (changed) saveState();
+        }
+
+        function playedPeriods(playerId) {
+            return (state.played && Array.isArray(state.played[playerId])) ? state.played[playerId] : [];
+        }
+
+        function playedLabel(playerId) {
+            if (!state.played || Object.keys(state.played).length === 0) return '';
+            const pr = playedPeriods(playerId);
+            return `<span class="block text-[9px] font-semibold text-slate-400">${pr.length ? 'Tempi: ' + pr.map(n => n + '°').join(' · ') : 'Non entrato'}</span>`;
         }
 
         const FOUL_OUT_LIMIT = 5;
@@ -1605,8 +1680,12 @@
             const lastShot = state.shots[state.shots.length - 1];
             const lastFoul = state.fouls[state.fouls.length - 1];
             if (!lastShot && !lastFoul) return;
-            if (lastFoul && (!lastShot || (lastFoul.ts || 0) >= (lastShot.ts || 0))) state.fouls.pop();
-            else state.shots.pop();
+            if (lastFoul && (!lastShot || (lastFoul.ts || 0) >= (lastShot.ts || 0))) {
+                const removed = state.fouls.pop();
+                if (removed.linkedShotId && lastShot && lastShot.id === removed.linkedShotId) state.shots.pop();
+            } else {
+                state.shots.pop();
+            }
             saveState();
             renderAll();
             showToast('Ultima azione annullata', 'warning');
@@ -1628,6 +1707,7 @@
             state.shots = [];
             state.fouls = [];
             state.archiveId = null;
+            state.played = {};
             state.opponentScores = {};
             state.currentPeriod = 1;
             saveState();
@@ -1640,6 +1720,7 @@
             state.shots = [];
             state.fouls = [];
             state.archiveId = null;
+            state.played = {};
             state.opponentScores = {};
             state.currentPeriod = 1;
             state.matchPhotoDataUrl = null;
@@ -1706,7 +1787,8 @@
                 onCourtPlayerIds: state.onCourtPlayerIds,
                 opponentScores: state.opponentScores,
                 shots: state.shots,
-                fouls: state.fouls
+                fouls: state.fouls,
+                played: state.played
             }));
         }
 
@@ -1844,7 +1926,8 @@
                 players: Array.isArray(d.players) ? d.players : [],
                 shots: Array.isArray(d.shots) ? d.shots : [],
                 fouls: Array.isArray(d.fouls) ? d.fouls : [],
-                opponentScores: d.opponentScores || {}
+                opponentScores: d.opponentScores || {},
+                played: (d.played && typeof d.played === 'object') ? d.played : {}
             };
             const valid = new Set(state.players.map(p => p.id));
             state.onCourtPlayerIds = (Array.isArray(d.onCourtPlayerIds) ? d.onCourtPlayerIds : []).filter(x => valid.has(x)).slice(0, 5);
@@ -2140,6 +2223,7 @@
         // ==========================================
         function renderAll() {
             enforceFouledOut();
+            markPlayed();
             renderVenueControls();
             renderHeaderDetailsVisibility();
             renderMatchPhoto();
@@ -2192,6 +2276,7 @@
                 gridContainer.innerHTML = periodDetails.map(pd => {
                     const isActive = state.currentPeriod === pd.period;
                     const classic = !modeCfg.resetEachPeriod;
+                    const tfp = teamFoulsInPeriod(pd.period);
                     const oppCum = getOpponentCumulative();
                     const myCum = periodDetails.filter(d => d.period <= pd.period).reduce((acc, d) => acc + d.myPts, 0);
                     let badgeHtml = '<span class="text-[10px] text-slate-500">In attesa</span>';
@@ -2225,6 +2310,7 @@
                                     ${classic && pd.hasOppScore ? `<span class="block text-[9px] text-slate-500">+${pd.oppPts} nel tempo</span>` : ''}
                                 </div>
                             </div>
+                            <div class="mt-1.5 text-[10px] ${tfp >= 5 ? 'text-rose-400 font-black' : 'text-slate-400'}">Falli squadra: ${tfp}${tfp >= 5 ? ' &middot; bonus' : ''}</div>
                         </div>
                     `;
                 }).join('');
@@ -2282,6 +2368,25 @@
             const fc = countFouls(f => f.playerId === state.selectedPlayerId);
             const foulEl = document.getElementById('quick-stat-fouls');
             if (foulEl) foulEl.innerHTML = `Comm. ${fc.committed} &middot; Sub. ${fc.drawn}`;
+
+            updateFoulArmButton();
+            const curPer = state.currentPeriod || 1;
+            const tf = teamFoulsInPeriod(curPer);
+            const tfEl = document.getElementById('quick-stat-team-fouls');
+            if (tfEl) {
+                tfEl.innerHTML = `Squadra ${curPer}&deg;T: ${tf}${tf >= 5 ? ' &middot; BONUS' : ''}`;
+                tfEl.className = 'block text-[10px] font-mono ' + (tf >= 5 ? 'font-black text-rose-400' : (tf === 4 ? 'font-bold text-amber-300' : 'font-bold text-slate-400'));
+            }
+            const notIn = state.players.filter(p => !state.onCourtPlayerIds.includes(p.id) && playedPeriods(p.id).length === 0 && !isFouledOut(p.id));
+            const nl = document.getElementById('not-entered-line');
+            if (nl) {
+                if (notIn.length > 0) {
+                    nl.classList.remove('hidden');
+                    nl.innerHTML = 'Non ancora entrati: ' + notIn.map(p => `<span class="font-bold">#${archEsc(p.number)} ${archEsc(String(p.name || '').trim().split(/\s+/).pop())}</span>`).join(', ');
+                } else {
+                    nl.classList.add('hidden');
+                }
+            }
         }
 
         function toggleScoreboardPanel() {
@@ -2365,7 +2470,7 @@
             } else {
                 const items = [
                     ...state.shots.map((s, i) => ({ kind: 'shot', s, ts: s.ts || 0, i })),
-                    ...state.fouls.map((f, i) => ({ kind: 'foul', f, ts: f.ts || 0, i: 100000 + i }))
+                    ...state.fouls.filter(f => !f.linkedShotId).map((f, i) => ({ kind: 'foul', f, ts: f.ts || 0, i: 100000 + i }))
                 ].sort((a, b) => (a.ts - b.ts) || (a.i - b.i));
                 logBar.innerHTML = items.slice(-8).reverse().map(it => {
                     const pid = it.kind === 'shot' ? it.s.playerId : it.f.playerId;
@@ -2373,7 +2478,7 @@
                     const who = player ? `#${player.number}` : 'SQ';
                     if (it.kind === 'shot') {
                         const cls = it.s.made ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300' : 'bg-rose-500/15 border-rose-500/40 text-rose-300';
-                        return `<span class="px-2 py-0.5 rounded-lg border ${cls} font-semibold shrink-0">${who} ${SHOT_TYPES[it.s.type].short} ${it.s.made ? '✓' : '✗'}</span>`;
+                        return `<span class="px-2 py-0.5 rounded-lg border ${cls} font-semibold shrink-0">${who} ${SHOT_TYPES[it.s.type].short} ${it.s.made ? '✓' : '✗'}${it.s.foulDrawn ? ' +FS' : ''}</span>`;
                     }
                     const cls = it.f.kind === 'committed' ? 'bg-amber-500/15 border-amber-500/40 text-amber-300' : 'bg-sky-500/15 border-sky-500/40 text-sky-300';
                     return `<span class="px-2 py-0.5 rounded-lg border ${cls} font-semibold shrink-0">${who} Fallo ${it.f.kind === 'committed' ? 'comm.' : 'sub.'}</span>`;
@@ -2446,7 +2551,7 @@
                 return `
                     <tr class="hover:bg-slate-800/40">
                         <td class="py-2.5 px-3 font-black text-hoop-500">#${p.number}</td>
-                        <td class="py-2.5 px-3 font-bold text-white">${p.name}</td>
+                        <td class="py-2.5 px-3 font-bold text-white">${p.name}${playedLabel(p.id)}</td>
                         <td class="py-2.5 px-2 text-center font-black text-base text-white bg-court-950/40">${st.points}</td>
                         <td class="py-2.5 px-2 text-center font-mono">${formatStatCell(st.layup_dx.made, st.layup_dx.att)}</td>
                         <td class="py-2.5 px-2 text-center font-mono">${formatStatCell(st.layup_sx.made, st.layup_sx.att)}</td>
@@ -2564,6 +2669,11 @@
                             ${oppRowHtml}
                             <td class="py-1.5 px-2.5 text-center font-bold text-slate-300 print-dark-text">${standings.hasAnyOpp ? standings.oppTotalBasketPoints : '—'}</td>
                         </tr>
+                        <tr>
+                            <td class="py-1.5 px-2.5 font-semibold text-amber-300">Falli squadra</td>
+                            ${standings.periodDetails.map(pd => `<td class="py-1.5 px-2 text-center font-mono text-amber-300">${teamFoulsInPeriod(pd.period)}</td>`).join('')}
+                            <td class="py-1.5 px-2.5 text-center font-black text-amber-300">${state.fouls.filter(f => f.kind === 'committed').length}</td>
+                        </tr>
                         ${miniRowHtml}
                     </tbody>
                 </table>
@@ -2587,11 +2697,14 @@
 
             shotTypesTbody.innerHTML = Object.keys(SHOT_TYPES).map(k => {
                 const it = totStats[k];
+                const withFoulShots = state.shots.filter(sh => sh.type === k && sh.foulDrawn);
+                const wfMade = withFoulShots.filter(sh => sh.made).length;
                 return `
                     <tr>
                         <td class="py-1.5 px-2 font-semibold text-slate-200 print-dark-text">${SHOT_TYPES[k].label}</td>
                         <td class="py-1.5 px-2 text-center font-mono">${it.made}/${it.att}</td>
                         <td class="py-1.5 px-2 text-center font-bold">${it.pts}</td>
+                        <td class="py-1.5 px-2 text-center font-mono text-sky-300">${withFoulShots.length ? `${withFoulShots.length} (${wfMade}\u2713)` : '-'}</td>
                         <td class="py-1.5 px-2 text-right font-mono font-bold text-hoop-500">${formatPct(it.made, it.att)}</td>
                     </tr>
                 `;
@@ -2683,7 +2796,7 @@
                 return `
                     <tr>
                         <td class="py-2 px-2 font-black text-hoop-500">#${p.number}</td>
-                        <td class="py-2 px-2 font-bold text-white print-dark-text">${p.name}</td>
+                        <td class="py-2 px-2 font-bold text-white print-dark-text">${p.name}${playedLabel(p.id)}</td>
                         <td class="py-2 px-1.5 text-center font-black text-white print-dark-text">${st.points}</td>
                         <td class="py-2 px-1.5 text-center font-mono">${cm.twoMade}/${cm.twoAtt}</td>
                         <td class="py-2 px-1.5 text-center font-mono">${cm.threeMade}/${cm.threeAtt}</td>

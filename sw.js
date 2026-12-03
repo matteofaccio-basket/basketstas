@@ -1,5 +1,5 @@
 // Cambia il numero di versione ogni volta che pubblichi un aggiornamento importante
-const CACHE = 'basketstats-v1';
+const CACHE = 'basketstats-v4';
 const LOCAL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 const CDN = [
   'https://cdn.tailwindcss.com/3.4.17',
@@ -37,7 +37,7 @@ self.addEventListener('fetch', (event) => {
   if (sameOrigin) {
     event.respondWith((async () => {
       try {
-        const fresh = await fetch(req);
+        const fresh = await fetch(req, { cache: 'no-cache' });
         if (fresh && fresh.ok) (await caches.open(CACHE)).put(req, fresh.clone());
         return fresh;
       } catch (e) {
